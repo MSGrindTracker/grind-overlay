@@ -590,6 +590,22 @@ fetchFromUrl(LIVE_JSON_URL)
     renderBoard(getSampleData());
     document.getElementById("statusLine").textContent = `Live feed unreachable (${err.message}) - showing demo data`;
   });
-  </script>
+
+  let autoPipAttempted = false;
+  document.addEventListener("click", async (e) => {
+    if (autoPipAttempted) return;
+    if (e.target.closest("#popOutBtn")) return;
+    autoPipAttempted = true;
+    if (
+      typeof openPipWindow === "function" &&
+      "documentPictureInPicture" in window &&
+      !window.documentPictureInPicture.window
+    ) {
+      try {
+        await openPipWindow();
+      } catch (_) {}
+    }
+  }, { once: true });
+</script>
 </body>
 </html>
