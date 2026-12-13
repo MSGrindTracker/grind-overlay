@@ -92,69 +92,10 @@
       border-color: var(--gold);
     }
 
-    button.ok {
-      background: #1f5135;
-      border-color: #2ecc71;
-      color: #e8fff1;
-    }
-
-    button.warn {
-      background: #5a3818;
-      border-color: #e67e22;
-      color: #fff2e3;
-    }
-
-    button.danger {
-      background: #5b2222;
-      border-color: #e74c3c;
-      color: #ffecec;
-    }
-
     input#jsonUrlInput {
       width: 260px;
       max-width: 100%;
       color: #e2e6ef;
-    }
-
-    .pip-toolbar {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px;
-      margin-bottom: 10px;
-    }
-
-    .pip-grid {
-      display: grid;
-      grid-template-columns: 1.3fr 1.3fr 0.7fr 1fr 0.7fr;
-      gap: 6px;
-      margin-bottom: 6px;
-    }
-
-    .pip-grid input {
-      padding: 5px 8px;
-      font-size: 11px;
-      width: 100%;
-      min-width: 0;
-    }
-
-    .pip-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
-    }
-
-    .pip-actions button {
-      padding: 5px 8px;
-      font-size: 11px;
-      flex: 1 1 auto;
-    }
-
-    .pip-status {
-      font-size: 11px;
-      color: var(--muted);
-      margin-top: 6px;
-      min-height: 15px;
     }
 
     .summary-bar {
@@ -347,10 +288,6 @@
     }
 
     @media (max-width: 460px) {
-      .pip-grid {
-        grid-template-columns: 1fr 1fr;
-      }
-
       .row {
         grid-template-columns: 1fr auto;
       }
@@ -627,173 +564,6 @@
       return `${rawUrl}${sep}_t=${Date.now()}`;
     }
 
-    function getBaseWriteUrl(rawUrl) {
-      return String(rawUrl || LIVE_JSON_URL).split("?")[0].replace(/\/latest$/i, "");
-    }
-
-    async function queueBotAction(actionPayload) {
-      const pipStatus = activePipWin && !activePipWin.closed
-        ? activePipWin.document.getElementById("pipActionStatus")
-        : null;
-
-      const ign = String(actionPayload.ign || "").trim();
-      if (!ign) {
-        if (pipStatus) pipStatus.textContent = "Enter your IGN first.";
-        return;
-      }
-
-      const currentUrl = (document.getElementById("jsonUrlInput").value || LIVE_JSON_URL).trim();
-      const writeUrl = getBaseWriteUrl(currentUrl);
-
-      if (pipStatus) pipStatus.textContent = `Sending ${actionPayload.action} for ${ign}...`;
-
-      try {
-        const getRes = await fetch(withCacheBust(currentUrl), {
-          cache: "no-store",
-          headers: { "Cache-Control": "no-cache" },
-        });
-        const rawJson = getRes.ok ? await getRes.json() : {};
-        const record = rawJson && rawJson.record && typeof rawJson.record === "object"
-          ? rawJson.record
-          : (typeof rawJson === "object" && rawJson ? rawJson : {});
-
-        const existingPending = Array.isArray(record.pending_actions) ? record.pending_actions : [];
-        const updatedRecord = {
-          active_grinders: record.active_grinders || {},
-          waitlist_queue: record.waitlist_queue || [],
-          pending_actions: [
-            ...existingPending,
-            {
-              ...actionPayload,
-              ign,
-              ts: Math.floor(Date.now() / 1000),
-            },
-          ],
-        };
-
-        const putRes = await fetch(writeUrl, {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(updatedRecord),
-        });
-
-        if (!putRes.ok) {
-          throw new Error(`HTTP ${putRes.status}`);
-        }
-        if (pipStatus) {
-          pipStatus.textContent = `Queued ${actionPayload.action.replace("_", " ")} (${ign}) — waiting for bot...`;
-        }
-      } catch (err) {
-        if (pipStatus) {
-          pipStatus.textContent = `Action failed (${err.message}). If JSONBin is private, bot actions need a write key/proxy.`;
-        }
-      }
-    }
-
-    function mountPipActionBar(pipWin) {
-      if (!pipWin || pipWin.closed) return;
-      const savedIgn = localStorage.getItem("grind_popout_ign") || "";
-      const savedMap = localStorage.getItem("grind_popout_map") || "";
-      const savedCh = localStorage.getItem("grind_popout_ch") || "1";
-      const savedPlat = localStorage.getItem("grind_popout_plat") || "Any";
-      const savedDur = localStorage.getItem("grind_popout_dur") || "0";
-
-      pipWin.document.body.innerHTML = `
-        <div class="pip-toolbar">
-          <div class="pip-grid">
-            <input id="pipIgn" type="text" placeholder="Your IGN" value="${escapeHtml(savedIgn)}" />
-            <input id="pipMap" type="text" placeholder="Map (e.g. Dilapidated Tomb)" value="${escapeHtml(savedMap)}" />
-            <input id="pipCh" type="text" placeholder="Ch" value="${escapeHtml(savedCh)}" />
-            <input id="pipPlat" type="text" placeholder="Platform / Floor" value="${escapeHtml(savedPlat)}" />
-            <input id="pipDur" type="number" min="0" max="720" placeholder="Min (0=None)" value="${escapeHtml(savedDur)}" />
-          </div>
-          <div class="pip-actions">
-            <button id="actCheckIn" class="ok" type="button">Check In</button>
-            <button id="actCheckOut" class="danger" type="button">Check Out</button>
-            <button id="actJoinQ" type="button">Join Queue</button>
-            <button id="actLeaveQ" type="button">Leave Queue</button>
-            <button id="actHold" class="warn" type="button">Quick Hold</button>
-            <button id="actSwap" type="button">Swap Back</button>
-            <button id="actKs" class="warn" type="button">KS</button>
-          </div>
-          <div id="pipActionStatus" class="pip-status">Ready — enter IGN to send actions.</div>
-        </div>
-        <div id="pipBoardContent"></div>
-      `;
-
-      const doc = pipWin.document;
-      const readInputs = () => {
-        const ign = doc.getElementById("pipIgn").value.trim();
-        const map = doc.getElementById("pipMap").value.trim();
-        const channel = doc.getElementById("pipCh").value.trim() || "1";
-        const platform = doc.getElementById("pipPlat").value.trim() || "Any";
-        const duration_mins = Math.max(0, parseInt(doc.getElementById("pipDur").value || "0", 10) || 0);
-        localStorage.setItem("grind_popout_ign", ign);
-        localStorage.setItem("grind_popout_map", map);
-        localStorage.setItem("grind_popout_ch", channel);
-        localStorage.setItem("grind_popout_plat", platform);
-        localStorage.setItem("grind_popout_dur", String(duration_mins));
-        return { ign, map, channel, platform, duration_mins };
-      };
-
-      doc.getElementById("actCheckIn").addEventListener("click", () => {
-        const inp = readInputs();
-        if (!inp.map) {
-          doc.getElementById("pipActionStatus").textContent = "Enter a Map name to Check In.";
-          return;
-        }
-        queueBotAction({
-          action: "check_in",
-          ign: inp.ign,
-          map: inp.map,
-          channel: inp.channel,
-          platform: inp.platform,
-          duration_mins: inp.duration_mins,
-        });
-      });
-
-      doc.getElementById("actCheckOut").addEventListener("click", () => {
-        const inp = readInputs();
-        queueBotAction({ action: "check_out", ign: inp.ign });
-      });
-
-      doc.getElementById("actJoinQ").addEventListener("click", () => {
-        const inp = readInputs();
-        queueBotAction({
-          action: "join_queue",
-          ign: inp.ign,
-          map: inp.map,
-          platform: inp.platform,
-        });
-      });
-
-      doc.getElementById("actLeaveQ").addEventListener("click", () => {
-        const inp = readInputs();
-        queueBotAction({ action: "leave_queue", ign: inp.ign });
-      });
-
-      doc.getElementById("actHold").addEventListener("click", () => {
-        const inp = readInputs();
-        queueBotAction({
-          action: "quick_hold",
-          ign: inp.ign,
-          hold_mins: inp.duration_mins > 0 ? inp.duration_mins : 10,
-        });
-      });
-
-      doc.getElementById("actSwap").addEventListener("click", () => {
-        const inp = readInputs();
-        queueBotAction({ action: "swap_back", ign: inp.ign });
-      });
-
-      doc.getElementById("actKs").addEventListener("click", () => {
-        const inp = readInputs();
-        queueBotAction({ action: "ks_report", ign: inp.ign });
-      });
-    }
-
     async function fetchFromUrl(url) {
       const res = await fetch(withCacheBust(url), {
         cache: "no-store",
@@ -830,21 +600,21 @@
       if ("documentPictureInPicture" in window && window.documentPictureInPicture.requestWindow) {
         const pipWin = await window.documentPictureInPicture.requestWindow({
           width: 560,
-          height: 660,
+          height: 620,
         });
         activePipWin = pipWin;
         syncPipStyles(pipWin);
-        mountPipActionBar(pipWin);
+        pipWin.document.body.innerHTML = `<div id="pipBoardContent"></div>`;
         renderBoard(latestData || getSampleData());
         pipWin.addEventListener("pagehide", () => {
           activePipWin = null;
         }, { once: true });
       } else {
-        const popup = window.open("", "GrindBotOverlayPopup", "width=560,height=660,resizable=yes,scrollbars=yes");
+        const popup = window.open("", "GrindBotOverlayPopup", "width=560,height=620,resizable=yes,scrollbars=yes");
         if (popup) {
           activePipWin = popup;
           syncPipStyles(popup);
-          mountPipActionBar(popup);
+          popup.document.body.innerHTML = `<div id="pipBoardContent"></div>`;
           renderBoard(latestData || getSampleData());
         }
       }
