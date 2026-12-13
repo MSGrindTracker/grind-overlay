@@ -4,316 +4,274 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>GrindBot Live Board - Pop-Out</title>
-  <style>
+  <style id="overlay-styles">
     :root {
       --bg: #16181d;
-      --card: #22252d;
-      --row: #2c303a;
+      --panel: #22252d;
+      --card: #2c303a;
       --border: #343946;
       --text: #ffffff;
-      --muted: #8e94a0;
-      --subtext: #d0d5df;
+      --muted: #9aa1b0;
       --gold: #f5b041;
       --green: #2ecc71;
       --orange: #e67e22;
       --blue: #3498db;
+      --red: #e74c3c;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
 
     body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
       background: var(--bg);
       color: var(--text);
-      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-      padding: 10px;
+      padding: 14px;
       line-height: 1.35;
     }
 
-    body.is-popup #popoutBtn {
-      display: none;
-    }
-
-    body.compact {
-      padding: 6px;
-      line-height: 1.25;
-    }
-
     .topbar {
-      background: var(--card);
+      background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      margin-bottom: 10px;
+      border-radius: 12px;
+      padding: 12px 16px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 10px;
+      margin-bottom: 12px;
     }
 
-    body.compact .topbar {
-      padding: 7px 9px;
-      margin-bottom: 6px;
-      gap: 6px;
-    }
-
-    .title {
-      font-size: 15px;
+    .brand h1 {
+      font-size: 18px;
       font-weight: 800;
       color: var(--gold);
       letter-spacing: 0.4px;
     }
 
-    body.compact .title {
-      font-size: 13px;
-    }
-
-    .meta {
-      font-size: 11px;
+    .status {
+      font-size: 12px;
       color: var(--muted);
-    }
-
-    body.compact .meta {
-      font-size: 10px;
+      margin-top: 2px;
     }
 
     .controls {
       display: flex;
-      gap: 6px;
-      align-items: center;
       flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
     }
 
     button, input {
-      background: var(--row);
-      color: var(--text);
+      font-family: inherit;
+      font-size: 12px;
+      border-radius: 8px;
       border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 4px 8px;
-      font-size: 11px;
+      background: var(--card);
+      color: var(--text);
+      padding: 7px 11px;
+    }
+
+    button {
       cursor: pointer;
-    }
-
-    button.primary {
-      background: rgba(245, 176, 65, 0.16);
-      border-color: var(--gold);
-      color: var(--gold);
-      font-weight: 700;
-    }
-
-    button.active {
-      border-color: var(--green);
-      color: var(--green);
-    }
-
-    input {
-      width: 155px;
-      cursor: text;
-    }
-
-    body.compact input {
-      width: 120px;
-      padding: 3px 6px;
-      font-size: 10px;
-    }
-
-    body.compact button {
-      padding: 3px 6px;
-      font-size: 10px;
+      font-weight: 600;
+      transition: filter 0.15s ease;
     }
 
     button:hover {
+      filter: brightness(1.12);
+    }
+
+    button.primary {
+      background: var(--gold);
+      color: #14161a;
       border-color: var(--gold);
     }
 
-    .pin-note {
-      background: rgba(52, 152, 219, 0.12);
-      border: 1px solid rgba(52, 152, 219, 0.35);
-      color: var(--subtext);
-      border-radius: 8px;
-      padding: 6px 10px;
-      margin-bottom: 10px;
-      font-size: 11px;
+    input#jsonUrlInput {
+      width: 260px;
+      max-width: 100%;
+      color: #e2e6ef;
     }
 
-    body.compact .pin-note {
-      display: none;
+    .summary-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .pill {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
     }
 
     .section {
-      background: var(--card);
+      background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
       margin-bottom: 10px;
-    }
-
-    body.compact .section {
-      padding: 7px;
-      margin-bottom: 6px;
-    }
-
-    .section-header {
-      font-size: 12px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      margin-bottom: 8px;
-      display: flex;
-      justify-content: space-between;
-      color: var(--text);
-    }
-
-    body.compact .section-header {
-      font-size: 11px;
-      margin-bottom: 5px;
+      color: #e6eaf2;
     }
 
     .map-group {
-      margin-bottom: 10px;
-    }
-
-    body.compact .map-group {
-      margin-bottom: 6px;
+      margin-bottom: 12px;
     }
 
     .map-group:last-child {
       margin-bottom: 0;
     }
 
-    .map-label {
-      font-size: 12px;
+    .map-header {
+      font-size: 13px;
       font-weight: 700;
-      margin-bottom: 5px;
-      padding-left: 2px;
-    }
-
-    body.compact .map-label {
-      font-size: 11px;
-      margin-bottom: 3px;
-    }
-
-    .grinder-row {
-      background: var(--row);
-      border-radius: 8px;
-      padding: 8px 10px;
       margin-bottom: 6px;
-      border-left: 4px solid var(--blue);
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
+      padding-left: 4px;
     }
 
-    body.compact .grinder-row {
-      padding: 5px 8px;
-      margin-bottom: 4px;
-      gap: 2px;
-    }
-
-    .grinder-row.warning {
-      outline: 1px solid var(--orange);
-    }
-
-    .row-top {
-      display: flex;
-      justify-content: space-between;
+    .row {
+      background: var(--card);
+      border: 1px solid transparent;
+      border-left-width: 5px;
+      border-radius: 9px;
+      padding: 9px 12px;
+      margin-bottom: 6px;
+      display: grid;
+      grid-template-columns: minmax(150px, 1.5fr) 74px minmax(110px, 1fr) auto;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
+    }
+
+    .row:last-child {
+      margin-bottom: 0;
+    }
+
+    .row.warn {
+      border-color: var(--orange);
+      background: #28231f;
+    }
+
+    .ign-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      flex-wrap: wrap;
+      min-width: 0;
     }
 
     .ign {
-      font-size: 13px;
       font-weight: 700;
-      color: var(--text);
+      font-size: 14px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
-    body.compact .ign {
+    .lvl {
       font-size: 12px;
-    }
-
-    .tag {
-      font-size: 10px;
-      padding: 1px 6px;
-      border-radius: 999px;
-      background: rgba(245, 176, 65, 0.16);
-      color: var(--gold);
-      margin-left: 6px;
-      font-weight: 600;
-    }
-
-    .spot-detail {
-      font-size: 11px;
-      color: var(--subtext);
-    }
-
-    body.compact .spot-detail {
-      font-size: 10px;
-    }
-
-    .timer-txt {
-      font-size: 11px;
       font-weight: 700;
-      color: var(--green);
+      color: var(--gold);
       white-space: nowrap;
     }
 
-    body.compact .timer-txt {
-      font-size: 10px;
+    .subtag {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
     }
 
-    .timer-txt.warn {
+    .ch {
+      font-size: 13px;
+      color: #d6dce8;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .plat-badge {
+      background: var(--panel);
+      color: var(--green);
+      border-radius: 7px;
+      padding: 5px 9px;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .timer {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--green);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .timer.warn {
       color: var(--orange);
     }
 
-    .timer-txt.none {
+    .timer.muted {
       color: var(--muted);
-      font-weight: 500;
+      font-weight: 600;
     }
 
-    .progress-wrap {
-      width: 100%;
-      height: 4px;
-      background: var(--bg);
-      border-radius: 4px;
-      overflow: hidden;
-    }
-
-    body.compact .progress-wrap {
-      display: none;
-    }
-
-    .progress-bar {
-      height: 100%;
-      background: var(--green);
-      width: 0%;
+    .timer.swap {
+      background: #a93226;
+      color: #ffffff;
+      padding: 4px 8px;
+      border-radius: 6px;
     }
 
     .queue-row {
-      background: var(--row);
-      border-radius: 8px;
-      padding: 7px 10px;
+      background: var(--card);
+      border-radius: 9px;
+      padding: 8px 12px;
       margin-bottom: 6px;
       display: flex;
       align-items: center;
-      gap: 8px;
-      font-size: 12px;
+      gap: 10px;
+      font-size: 13px;
     }
 
-    body.compact .queue-row {
-      padding: 4px 8px;
-      margin-bottom: 4px;
-      font-size: 11px;
+    .queue-row:last-child {
+      margin-bottom: 0;
     }
 
-    .rank {
-      background: var(--bg);
+    .q-rank {
+      background: var(--panel);
       color: var(--gold);
-      font-weight: 700;
-      font-size: 11px;
-      padding: 3px 6px;
-      border-radius: 5px;
-      min-width: 28px;
-      text-align: center;
+      font-weight: 800;
+      font-size: 12px;
+      padding: 4px 8px;
+      border-radius: 6px;
     }
 
     .q-name {
@@ -322,290 +280,360 @@
 
     .q-pref {
       color: var(--muted);
-      font-size: 11px;
       margin-left: auto;
-      text-align: right;
+      font-size: 12px;
     }
 
     .empty {
-      background: var(--row);
-      border-radius: 8px;
-      padding: 12px;
+      background: var(--card);
+      border-radius: 9px;
+      padding: 14px;
       text-align: center;
       color: var(--muted);
-      font-size: 12px;
+      font-size: 13px;
+    }
+
+    .hint {
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 4px;
+    }
+
+    body.compact .topbar,
+    body.compact .hint {
+      display: none;
+    }
+
+    body.compact {
+      padding: 8px;
     }
   </style>
 </head>
 <body>
-  <div class="topbar">
-    <div>
-      <div class="title">LIVE GRIND BOARD</div>
-      <div class="meta" id="statusLine">Read-only pop-out - Waiting for source</div>
+  <div id="appRoot">
+    <div class="topbar">
+      <div class="brand">
+        <h1>LIVE GRIND BOARD</h1>
+        <div id="statusLine" class="status">Connecting to live board...</div>
+      </div>
+      <div class="controls">
+        <button id="popOutBtn" class="primary" type="button">Pop-Out Window</button>
+        <button id="compactBtn" type="button">Compact</button>
+        <button id="demoBtn" type="button">Demo Data</button>
+        <input id="jsonUrlInput" type="text" placeholder="JSONBin latest URL" />
+        <button id="connectBtn" type="button">Sync URL</button>
+      </div>
     </div>
-    <div class="controls">
-      <button id="popoutBtn" class="primary" type="button">Pop-Out Window</button>
-      <button id="compactBtn" type="button">Compact</button>
-      <button id="demoBtn" type="button">Demo Data</button>
-      <input id="jsonUrlInput" type="text" placeholder="Optional JSON endpoint URL..." />
-      <button id="connectBtn" type="button">Sync URL</button>
-    </div>
-  </div>
 
-  <div class="pin-note">
-    Tip: Run your game in <strong>Windowed</strong> or <strong>Borderless Windowed</strong> mode. Clicking <strong>Pop-Out Window</strong> over localhost or HTTPS uses Document PiP when supported.
-  </div>
-
-  <div class="section">
-    <div class="section-header">
-      <span>Active Grinders</span>
-      <span id="activeCount">0</span>
-    </div>
-    <div id="activeList"></div>
-  </div>
-
-  <div class="section">
-    <div class="section-header">
-      <span>Waitlist Queue</span>
-      <span id="queueCount">0</span>
-    </div>
-    <div id="queueList"></div>
+    <div id="boardContent"></div>
+    <div class="hint">Tip: Run MapleStory Classic in <strong>Windowed</strong> or <strong>Borderless Windowed</strong> mode.</div>
   </div>
 
   <script>
+    const LIVE_JSON_URL = "https://api.jsonbin.io/v3/b/6b1e5a6575de94618d56e196/latest?meta=false";
     const MAP_COLORS = ["#3498DB", "#9B59B6", "#1ABC9C", "#E67E22", "#E74C3C", "#F1C40F", "#2ECC71", "#E91E63"];
-    let syncTimer = null;
-    let latestData = null;
 
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("popout") === "1" || (window.opener && window.innerWidth <= 500)) {
-      document.body.classList.add("is-popup");
-    }
-    if (params.get("compact") === "1") {
-      document.body.classList.add("compact");
-      document.getElementById("compactBtn").classList.add("active");
+    let latestData = null;
+    let syncTimer = null;
+    let tickTimer = null;
+    let activePipWin = null;
+    let autoPipAttempted = false;
+
+    document.getElementById("jsonUrlInput").value = LIVE_JSON_URL;
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
     function getSampleData() {
-      const now = Math.floor(Date.now() / 1000);
       return {
-        active_grinders: {
-          "1": { name: "Ahrex", map: "Henesys Hunting Ground I", channel: "4", platform: "Top Plat", start_ts: now - 1800, end_ts: now + 1800 },
-          "2": { name: "EchoScout", map: "Henesys Hunting Ground I", channel: "12", platform: "Mid Plat", start_ts: now - 3300, end_ts: now + 240 },
-          "3": { name: "MapleMage", map: "Perion Excavation Site", channel: "7", platform: "Left Cliff", start_ts: now - 900, end_ts: null }
-        },
-        waitlist_queue: [
-          { name: "LeafThief", label: "Henesys Hunting Ground I (Any Spot)" },
-          { name: "StoneCleric", label: "Any Open Spot" }
-        ]
+        active_grinders: {},
+        waitlist_queue: [],
       };
     }
 
-    function renderBoard(data) {
-      latestData = data;
-      const now = Date.now() / 1000;
-      const grindersObj = data.active_grinders || {};
-      const queueArr = data.waitlist_queue || [];
+    function formatElapsed(startTs, nowSec) {
+      if (!startTs) return "0m";
+      const mins = Math.max(0, Math.floor((nowSec - Number(startTs)) / 60));
+      if (mins >= 60) {
+        return `${Math.floor(mins / 60)}h ${mins % 60}m`;
+      }
+      return `${mins}m`;
+    }
 
-      const entries = Object.values(grindersObj).sort((a, b) => {
-        const mCmp = String(a.map || "").localeCompare(String(b.map || ""));
-        if (mCmp !== 0) return mCmp;
-        return (parseInt(a.channel, 10) || 999) - (parseInt(b.channel, 10) || 999);
+    function buildBoardHtml(data) {
+      const grindersObj = (data && typeof data.active_grinders === "object" && data.active_grinders) || {};
+      const queueArr = Array.isArray(data && data.waitlist_queue) ? data.waitlist_queue : [];
+      const nowSec = Math.floor(Date.now() / 1000);
+
+      const entries = Object.entries(grindersObj).map(([uid, info]) => ({
+        uid,
+        ...(info || {}),
+      }));
+
+      entries.sort((a, b) => {
+        const mapCmp = String(a.map || "Unknown").localeCompare(String(b.map || "Unknown"));
+        if (mapCmp !== 0) return mapCmp;
+        const chA = /^\d+$/.test(String(a.channel || "")) ? Number(a.channel) : 999;
+        const chB = /^\d+$/.test(String(b.channel || "")) ? Number(b.channel) : 999;
+        if (chA !== chB) return chA - chB;
+        return String(a.platform || "").localeCompare(String(b.platform || ""));
       });
 
-      document.getElementById("activeCount").textContent = String(entries.length);
-      document.getElementById("queueCount").textContent = String(queueArr.length);
+      const distinctMaps = [...new Set(entries.map((e) => e.map || "Unknown"))];
+      const mapColorMap = new Map();
+      distinctMaps.forEach((m, idx) => {
+        mapColorMap.set(m, MAP_COLORS[idx % MAP_COLORS.length]);
+      });
 
-      const activeList = document.getElementById("activeList");
-      if (!entries.length) {
-        activeList.innerHTML = `<div class="empty">No active grinders right now.</div>`;
+      const grouped = new Map();
+      for (const item of entries) {
+        const m = item.map || "Unknown";
+        if (!grouped.has(m)) grouped.set(m, []);
+        grouped.get(m).push(item);
+      }
+
+      let grindersHtml = "";
+      if (entries.length === 0) {
+        grindersHtml = `<div class="empty">No Active Grinders — All maps and channels are open!</div>`;
       } else {
-        const mapOrder = [...new Set(entries.map(e => e.map || "Unknown"))];
-        const grouped = {};
-        for (const e of entries) {
-          const m = e.map || "Unknown";
-          if (!grouped[m]) grouped[m] = [];
-          grouped[m].push(e);
-        }
+        for (const [mapName, list] of grouped.entries()) {
+          const accent = mapColorMap.get(mapName) || "#3498DB";
+          const rowsHtml = list.map((d) => {
+            const endSec = d.end_ts ? Number(d.end_ts) : 0;
+            const remSec = endSec ? endSec - nowSec : 0;
+            const isWarn = Boolean(endSec && ((remSec > 0 && remSec <= 300) || d.warned_5m));
+            const lvlText = d.level !== undefined && d.level !== null && d.level !== "" ? `• Lv. ${escapeHtml(d.level)}` : "";
+            const subTag = d.hold_owner_id
+              ? `<span class="subtag">Hold: ${escapeHtml(d.hold_owner_name || "Owner")}</span>`
+              : (d.is_guest || String(d.uid).startsWith("guest_")
+                ? `<span class="subtag">Guest</span>`
+                : "");
 
-        activeList.innerHTML = mapOrder.map((mapName, idx) => {
-          const color = MAP_COLORS[idx % MAP_COLORS.length];
-          const rowsHtml = grouped[mapName].map(d => {
-            const startTs = Number(d.start_ts || now);
-            const endTs = d.end_ts ? Number(d.end_ts) : null;
-            const elapsedMin = Math.max(0, Math.floor((now - startTs) / 60));
-            const elapsedStr = elapsedMin >= 60 ? `${Math.floor(elapsedMin / 60)}h ${elapsedMin % 60}m` : `${elapsedMin}m`;
-
-            let timerHtml = `<span class="timer-txt none">${elapsedStr} · No Timer</span>`;
-            let barHtml = "";
-            let warnClass = "";
-
-            if (endTs) {
-              const remSec = Math.max(0, endTs - now);
-              const remMin = Math.max(0, Math.round(remSec / 60));
-              const totalDur = Math.max(60, endTs - startTs);
-              const pct = Math.max(0, Math.min(100, ((now - startTs) / totalDur) * 100));
-              const isWarn = remSec <= 300;
-              if (isWarn) warnClass = "warning";
-              timerHtml = `<span class="timer-txt ${isWarn ? "warn" : ""}">${isWarn ? "[!] " : ""}${remMin}m left</span>`;
-              barHtml = `
-                <div class="progress-wrap">
-                  <div class="progress-bar" style="width:${pct.toFixed(1)}%; background:${isWarn ? "var(--orange)" : "var(--green)"}"></div>
-                </div>`;
+            let timerHtml = "";
+            if (d.hold_awaiting_swap) {
+              timerHtml = `<span class="timer swap">AWAITING SWAP</span>`;
+            } else if (endSec > 0) {
+              const remMins = Math.max(0, Math.round(remSec / 60));
+              const label = isWarn ? `⚠️ ${remMins}m left` : `${remMins}m left`;
+              timerHtml = `<span class="timer ${isWarn ? "warn" : ""}">${label}</span>`;
+            } else {
+              const elapsed = formatElapsed(d.start_ts, nowSec);
+              timerHtml = `<span class="timer muted">${elapsed} · NO TIMER</span>`;
             }
 
-            const holdTag = d.hold_owner_id ? `<span class="tag">Hold</span>` : (d.is_guest ? `<span class="tag">Guest</span>` : "");
             return `
-              <div class="grinder-row ${warnClass}" style="border-left-color:${color}">
-                <div class="row-top">
-                  <div><span class="ign">${d.name || "Grinder"}</span>${holdTag}</div>
-                  ${timerHtml}
+              <div class="row ${isWarn ? "warn" : ""}" style="border-left-color: ${accent};">
+                <div class="ign-wrap">
+                  <span class="ign">${escapeHtml(d.name || "Grinder")}</span>
+                  ${lvlText ? `<span class="lvl">${lvlText}</span>` : ""}
+                  ${subTag}
                 </div>
-                <div class="spot-detail">Ch ${d.channel || "?"} • ${d.platform || "Any"}</div>
-                ${barHtml}
-              </div>`;
+                <div class="ch">Ch ${escapeHtml(d.channel || "1")}</div>
+                <div class="plat-badge">${escapeHtml(d.platform || "Any")}</div>
+                <div>${timerHtml}</div>
+              </div>
+            `;
           }).join("");
 
-          return `
+          grindersHtml += `
             <div class="map-group">
-              <div class="map-label" style="color:${color}">${mapName} (${grouped[mapName].length})</div>
+              <div class="map-header" style="color: ${accent};">${escapeHtml(mapName)} (${list.length})</div>
               ${rowsHtml}
-            </div>`;
-        }).join("");
+            </div>
+          `;
+        }
       }
 
-      const queueList = document.getElementById("queueList");
-      if (!queueArr.length) {
-        queueList.innerHTML = `<div class="empty">Waitlist queue is empty.</div>`;
+      let queueHtml = "";
+      if (queueArr.length === 0) {
+        queueHtml = `<div class="empty">Queue is empty — no players waiting.</div>`;
       } else {
-        queueList.innerHTML = queueArr.map((q, i) => `
+        queueHtml = queueArr.map((entry, idx) => `
           <div class="queue-row">
-            <span class="rank">#${i + 1}</span>
-            <span class="q-name">${q.name || "Player"}</span>
-            <span class="q-pref">${q.label || "Any Open Spot"}</span>
-          </div>`).join("");
+            <span class="q-rank">#${idx + 1}</span>
+            <span class="q-name">${escapeHtml(entry.name || "Player")}</span>
+            <span class="q-pref">${escapeHtml(entry.label || "Any Open Spot")}</span>
+          </div>
+        `).join("");
       }
+
+      return `
+        <div class="summary-bar">
+          <div class="pill"><span class="dot" style="background:${entries.length ? "#2ECC71" : "#666B75"}"></span>ACTIVE: ${entries.length}</div>
+          <div class="pill"><span class="dot" style="background:${queueArr.length ? "#F5B041" : "#666B75"}"></span>QUEUE: ${queueArr.length}</div>
+          <div class="pill"><span class="dot" style="background:${distinctMaps.length ? "#3498DB" : "#666B75"}"></span>MAPS: ${distinctMaps.length}</div>
+        </div>
+        <div class="section">
+          <div class="section-title">ACTIVE GRINDERS (${entries.length})</div>
+          ${grindersHtml}
+        </div>
+        <div class="section">
+          <div class="section-title">WAITLIST QUEUE (${queueArr.length})</div>
+          ${queueHtml}
+        </div>
+      `;
+    }
+
+    function syncPipStyles(pipWin) {
+      if (!pipWin || pipWin.closed) return;
+      const styleEl = document.getElementById("overlay-styles");
+      if (!styleEl) return;
+      let pipStyle = pipWin.document.getElementById("overlay-styles");
+      if (!pipStyle) {
+        pipStyle = pipWin.document.createElement("style");
+        pipStyle.id = "overlay-styles";
+        pipWin.document.head.appendChild(pipStyle);
+      }
+      pipStyle.textContent = styleEl.textContent;
+      pipWin.document.body.style.background = "#16181d";
+      pipWin.document.body.style.color = "#ffffff";
+      pipWin.document.body.style.padding = "10px";
+      pipWin.document.body.style.margin = "0";
+      pipWin.document.body.style.fontFamily = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif';
+    }
+
+    function renderBoard(data) {
+      const html = buildBoardHtml(data);
+      const mainContainer = document.getElementById("boardContent");
+      if (mainContainer) {
+        mainContainer.innerHTML = html;
+      }
+      if (activePipWin && !activePipWin.closed) {
+        syncPipStyles(activePipWin);
+        const pipContainer = activePipWin.document.getElementById("pipBoardContent");
+        if (pipContainer) {
+          pipContainer.innerHTML = html;
+        }
+      }
+    }
+
+    function withCacheBust(rawUrl) {
+      const sep = rawUrl.includes("?") ? "&" : "?";
+      return `${rawUrl}${sep}_t=${Date.now()}`;
     }
 
     async function fetchFromUrl(url) {
-      const res = await fetch(url, { cache: "no-store" });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const res = await fetch(withCacheBust(url), {
+        cache: "no-store",
+        headers: { "Cache-Control": "no-cache" },
+      });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
       const json = await res.json();
-      renderBoard(json);
-      document.getElementById("statusLine").textContent = `Synced ${new Date().toLocaleTimeString()}`;
+      const record = json && json.record && typeof json.record === "object" ? json.record : json;
+      latestData = {
+        active_grinders: (record && record.active_grinders) || {},
+        waitlist_queue: (record && record.waitlist_queue) || [],
+      };
+      renderBoard(latestData);
+      const nowTime = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      document.getElementById("statusLine").textContent = `Live synced • ${nowTime}`;
     }
 
-    document.getElementById("popoutBtn").addEventListener("click", async () => {
-      if ("documentPictureInPicture" in window) {
-        try {
-          const pipWin = await window.documentPictureInPicture.requestWindow({
-            width: 380,
-            height: 620
-          });
+    function startPolling(url) {
+      if (syncTimer) clearInterval(syncTimer);
+      syncTimer = setInterval(() => {
+        fetchFromUrl(url).catch(() => {});
+      }, 4000);
+    }
 
-          for (const sheet of document.styleSheets) {
-            try {
-              const cssRules = [...sheet.cssRules].map(r => r.cssText).join("\n");
-              const style = pipWin.document.createElement("style");
-              style.textContent = cssRules;
-              pipWin.document.head.appendChild(style);
-            } catch (e) {
-              if (sheet.href) {
-                const link = pipWin.document.createElement("link");
-                link.rel = "stylesheet";
-                link.href = sheet.href;
-                pipWin.document.head.appendChild(link);
-              }
-            }
-          }
+    async function openPipWindow() {
+      if (activePipWin && !activePipWin.closed) {
+        activePipWin.focus();
+        renderBoard(latestData || getSampleData());
+        return;
+      }
 
-          pipWin.document.body.className = document.body.className + " is-popup";
-          while (document.body.firstChild) {
-            pipWin.document.body.appendChild(document.body.firstChild);
-          }
-
-          pipWin.addEventListener("pagehide", () => {
-            document.body.classList.remove("is-popup");
-            while (pipWin.document.body.firstChild) {
-              document.body.appendChild(pipWin.document.body.firstChild);
-            }
-          });
-
-          return;
-        } catch (err) {
-          document.getElementById("statusLine").textContent = `PiP failed (${err.message}) - falling back to popup`;
+      if ("documentPictureInPicture" in window && window.documentPictureInPicture.requestWindow) {
+        const pipWin = await window.documentPictureInPicture.requestWindow({
+          width: 560,
+          height: 620,
+        });
+        activePipWin = pipWin;
+        syncPipStyles(pipWin);
+        pipWin.document.body.innerHTML = `<div id="pipBoardContent"></div>`;
+        renderBoard(latestData || getSampleData());
+        pipWin.addEventListener("pagehide", () => {
+          activePipWin = null;
+        }, { once: true });
+      } else {
+        const popup = window.open("", "GrindBotOverlayPopup", "width=560,height=620,resizable=yes,scrollbars=yes");
+        if (popup) {
+          activePipWin = popup;
+          syncPipStyles(popup);
+          popup.document.body.innerHTML = `<div id="pipBoardContent"></div>`;
+          renderBoard(latestData || getSampleData());
         }
       }
+    }
 
-      const url = new URL(window.location.href);
-      url.searchParams.set("popout", "1");
-      if (document.body.classList.contains("compact")) {
-        url.searchParams.set("compact", "1");
-      }
-      const popup = window.open(
-        url.toString(),
-        "GrindBotPopout",
-        "width=390,height=660,menubar=no,toolbar=no,location=no,status=no,resizable=yes,scrollbars=yes"
-      );
-      if (!popup) {
-        document.getElementById("statusLine").textContent = "Popup blocked by browser - allow popups for this page";
+    document.getElementById("popOutBtn").addEventListener("click", async () => {
+      try {
+        await openPipWindow();
+      } catch (err) {
+        document.getElementById("statusLine").textContent = `Pop-out blocked or unsupported (${err.message})`;
       }
     });
 
-    document.getElementById("compactBtn").addEventListener("click", (e) => {
-      const active = document.body.classList.toggle("compact");
-      e.currentTarget.classList.toggle("active", active);
+    document.getElementById("compactBtn").addEventListener("click", () => {
+      document.body.classList.toggle("compact");
     });
 
     document.getElementById("demoBtn").addEventListener("click", () => {
-      if (syncTimer) { clearInterval(syncTimer); syncTimer = null; }
-      renderBoard(getSampleData());
-      document.getElementById("statusLine").textContent = "Showing sample demo data";
+      if (syncTimer) {
+        clearInterval(syncTimer);
+        syncTimer = null;
+      }
+      latestData = getSampleData();
+      renderBoard(latestData);
+      document.getElementById("statusLine").textContent = "Showing empty/demo board";
     });
 
     document.getElementById("connectBtn").addEventListener("click", async () => {
       const url = document.getElementById("jsonUrlInput").value.trim();
       if (!url) return;
-      if (syncTimer) clearInterval(syncTimer);
       try {
         await fetchFromUrl(url);
-        syncTimer = setInterval(() => fetchFromUrl(url).catch(() => {}), 5000);
+        startPolling(url);
       } catch (err) {
         document.getElementById("statusLine").textContent = `Sync error: ${err.message}`;
       }
     });
 
-    setInterval(() => {
-      if (latestData) renderBoard(latestData);
-    }, 15000);
+    // Keep timers/display fresh every 5s even if JSONBin payload is unchanged
+    tickTimer = setInterval(() => {
+      if (latestData) {
+        renderBoard(latestData);
+      }
+    }, 5000);
 
-    const LIVE_JSON_URL = "https://api.jsonbin.io/v3/b/6b1e5a6575de94618d56e196/latest?meta=false";
+    fetchFromUrl(LIVE_JSON_URL)
+      .then(() => {
+        startPolling(LIVE_JSON_URL);
+      })
+      .catch((err) => {
+        latestData = getSampleData();
+        renderBoard(latestData);
+        document.getElementById("statusLine").textContent = `Live feed unreachable (${err.message}) - showing fallback`;
+      });
 
-document.getElementById("jsonUrlInput").value = LIVE_JSON_URL;
-fetchFromUrl(LIVE_JSON_URL)
-  .then(() => {
-    syncTimer = setInterval(() => fetchFromUrl(LIVE_JSON_URL).catch(() => {}), 5000);
-  })
-  .catch((err) => {
-    renderBoard(getSampleData());
-    document.getElementById("statusLine").textContent = `Live feed unreachable (${err.message}) - showing demo data`;
-  });
-
-  let autoPipAttempted = false;
-  document.addEventListener("click", async (e) => {
-    if (autoPipAttempted) return;
-    if (e.target.closest("#popOutBtn")) return;
-    autoPipAttempted = true;
-    if (
-      typeof openPipWindow === "function" &&
-      "documentPictureInPicture" in window &&
-      !window.documentPictureInPicture.window
-    ) {
-      try {
-        await openPipWindow();
-      } catch (_) {}
-    }
-  }, { once: true });
-</script>
+    document.addEventListener("click", async (e) => {
+      if (autoPipAttempted) return;
+      if (e.target.closest("#popOutBtn")) return;
+      autoPipAttempted = true;
+      if ("documentPictureInPicture" in window && !window.documentPictureInPicture.window) {
+        try {
+          await openPipWindow();
+        } catch (_) {}
+      }
+    }, { once: true });
+  </script>
 </body>
 </html>
