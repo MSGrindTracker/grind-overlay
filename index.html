@@ -214,16 +214,17 @@
     }
 
     .plat-badge {
-      background: var(--panel);
+      background: transparent;
       color: var(--green);
-      border-radius: 7px;
-      padding: 5px 9px;
+      border-radius: 0;
+      padding: 2px 0;
       font-size: 12px;
       font-weight: 700;
-      text-align: center;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      text-align: right;
+      white-space: normal;
+      overflow: visible;
+      text-overflow: clip;
+      overflow-wrap: anywhere;
     }
 
     .timer {
