@@ -130,8 +130,10 @@
       border-radius: 12px;
       padding: 12px;
       margin-bottom: 12px;
+      min-width: 0;
+      max-width: 100%;
+      overflow: hidden;
     }
-
     .section-title {
       font-size: 13px;
       font-weight: 800;
@@ -142,6 +144,9 @@
 
     .map-group {
       margin-bottom: 12px;
+      min-width: 0;
+      max-width: 100%;
+      overflow: hidden;
     }
 
     .map-group:last-child {
@@ -160,14 +165,17 @@
       border: 1px solid transparent;
       border-left-width: 5px;
       border-radius: 9px;
-      padding: 9px 12px;
+      padding: 8px 10px;
       margin-bottom: 6px;
-      display: grid;
-      grid-template-columns: minmax(150px, 1.5fr) 74px minmax(110px, 1fr) auto;
+      display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 10px;
+      justify-content: space-between;
+      gap: 6px 10px;
+      min-width: 0;
+      max-width: 100%;
+      overflow: hidden;
     }
-
     .row:last-child {
       margin-bottom: 0;
     }
