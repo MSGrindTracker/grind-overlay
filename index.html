@@ -19,7 +19,7 @@
       --red: #e74c3c;
     }
 
-    * {
+    *, *::before, *::after {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
@@ -367,7 +367,7 @@
         <button id="popOutBtn" class="primary" type="button">Pop-Out Window</button>
         <button id="compactBtn" type="button">Compact</button>
         <button id="demoBtn" type="button">Demo Data</button>
-        <input id="jsonUrlInput" type="text" placeholder="JSONBin latest URL" />
+        <input id="jsonUrlInput" type="text" placeholder="Firebase overlay JSON URL" />
         <button id="connectBtn" type="button">Sync URL</button>
       </div>
     </div>
@@ -379,12 +379,12 @@
   <script>
     const LIVE_JSON_URL = "https://ms-grind-bot-default-rtdb.firebaseio.com/grind_overlay.json";
     const MAP_COLORS = ["#3498DB", "#9B59B6", "#1ABC9C", "#E67E22", "#E74C3C", "#F1C40F", "#2ECC71", "#E91E63"];
+    const POLL_INTERVAL_MS = 8000;
 
     let latestData = null;
     let syncTimer = null;
     let tickTimer = null;
     let activePipWin = null;
-    let autoPipAttempted = false;
 
     document.getElementById("jsonUrlInput").value = LIVE_JSON_URL;
 
@@ -586,8 +586,9 @@
     function startPolling(url) {
       if (syncTimer) clearInterval(syncTimer);
       syncTimer = setInterval(() => {
+        if (document.hidden) return;
         fetchFromUrl(url).catch(() => {});
-      }, 4000);
+      }, POLL_INTERVAL_MS);
     }
 
     async function openPipWindow() {
@@ -668,17 +669,6 @@
         renderBoard(latestData);
         document.getElementById("statusLine").textContent = `Live feed unreachable (${err.message}) - showing fallback`;
       });
-
-    document.addEventListener("click", async (e) => {
-      if (autoPipAttempted) return;
-      if (e.target.closest("#popOutBtn")) return;
-      autoPipAttempted = true;
-      if ("documentPictureInPicture" in window && !window.documentPictureInPicture.window) {
-        try {
-          await openPipWindow();
-        } catch (_) {}
-      }
-    }, { once: true });
   </script>
 </body>
 </html>
