@@ -415,7 +415,7 @@
     }
 
     function formatGrinderIgnWithRegion(entry) {
-      const baseIgn = String(entry?.name || "Grinder").trim();
+      const baseIgn = String(entry?.name || entry?.ign || "Grinder").trim();
       const isGuest = Boolean(entry?.is_guest || String(entry?.uid || "").startsWith("guest_"));
       const explicitRegion = String(entry?.region || entry?.tz || "").trim().toUpperCase();
       const regionCode =
@@ -520,7 +520,7 @@
             return `
               <div class="row ${isWarn ? "warn" : ""}" style="border-left-color: ${accent};">
                 <div class="ign-wrap">
-                  <span class="ign">${escapeHtml(d.name || "Grinder")}</span>
+                  <span class="ign">${escapeHtml(formatGrinderIgnWithRegion(d))}</span>
                   ${lvlText ? `<span class="lvl">${lvlText}</span>` : ""}
                   ${subTag}
                 </div>
@@ -545,7 +545,7 @@
         queueHtml = `<div class="empty">Queue is empty — no players waiting.</div>`;
       } else {
         queueHtml = queueArr.map((entry, idx) => {
-          const queueDisplay = entry && entry.name
+          const queueDisplay = entry && (entry.name || entry.ign)
             ? formatGrinderIgnWithRegion(entry)
             : "Player";
           return `
