@@ -396,6 +396,47 @@
         .replace(/"/g, "&quot;");
     }
 
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    const REGION_TAG_RE = /(?:\|\s*(NA|LATAM|EU|AUS|APAC)\s*\|?|\[\s*(NA|LATAM|EU|AUS|APAC)\s*\])\s*$/i;
+
+    function extractRegionCode(rawText) {
+      if (!rawText) return null;
+      const match = String(rawText).trim().match(REGION_TAG_RE);
+      if (!match) return null;
+      const code = (match[1] || match[2] || "").trim().toUpperCase();
+      return code || null;
+    }
+
+    function formatGrinderIgnWithRegion(entry) {
+      const baseIgn = String(entry?.name || "Grinder").trim();
+      const isGuest = Boolean(entry?.is_guest || String(entry?.uid || "").startsWith("guest_"));
+      const explicitRegion = String(entry?.region || entry?.tz || "").trim().toUpperCase();
+      const regionCode =
+        extractRegionCode(baseIgn) ||
+        extractRegionCode(entry?.nick) ||
+        extractRegionCode(entry?.display_name) ||
+        (explicitRegion && explicitRegion !== "-" ? explicitRegion : null);
+
+      if (!regionCode || isGuest) {
+        return baseIgn;
+      }
+
+      const formattedTag = `| ${regionCode} |`;
+      if (baseIgn.toLowerCase().includes(formattedTag.toLowerCase())) {
+        return baseIgn;
+      }
+
+      const strippedBase = baseIgn.replace(REGION_TAG_RE, "").trim() || baseIgn;
+      return `${strippedBase} ${formattedTag}`;
+    }
+
     function getSampleData() {
       return {
         active_grinders: {},
@@ -503,13 +544,18 @@
       if (queueArr.length === 0) {
         queueHtml = `<div class="empty">Queue is empty — no players waiting.</div>`;
       } else {
-        queueHtml = queueArr.map((entry, idx) => `
+        queueHtml = queueArr.map((entry, idx) => {
+          const queueDisplay = entry && entry.name
+            ? formatGrinderIgnWithRegion(entry)
+            : "Player";
+          return `
           <div class="queue-row">
             <span class="q-rank">#${idx + 1}</span>
-            <span class="q-name">${escapeHtml(entry.name || "Player")}</span>
+            <span class="q-name">${escapeHtml(queueDisplay)}</span>
             <span class="q-pref">${escapeHtml(entry.label || "Any Open Spot")}</span>
           </div>
-        `).join("");
+        `;
+        }).join("");
       }
 
       return `
