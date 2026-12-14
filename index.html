@@ -455,11 +455,16 @@
             const remSec = endSec ? endSec - nowSec : 0;
             const isWarn = Boolean(endSec && ((remSec > 0 && remSec <= 300) || d.warned_5m));
             const lvlText = d.level !== undefined && d.level !== null && d.level !== "" ? `• Lv. ${escapeHtml(d.level)}` : "";
-            const subTag = d.hold_owner_id
-              ? `<span class="subtag">Hold: ${escapeHtml(d.hold_owner_name || "Owner")}</span>`
-              : (d.is_guest || String(d.uid).startsWith("guest_")
-                ? `<span class="subtag">Guest</span>`
-                : "");
+            const jobText = d.job ? escapeHtml(d.job) : "";
+            const holdOrGuestText = d.hold_owner_id
+              ? `Hold: ${escapeHtml(d.hold_owner_name || "Owner")}`
+              : ((d.is_guest || String(d.uid).startsWith("guest_")) ? "Guest" : "");
+            const subParts = [jobText, holdOrGuestText].filter(Boolean);
+            const subTag = subParts.length
+              ? `<span class="subtag" style="width: 100%;">${subParts.join(" • ")}</span>`
+              : "";
+
+I also exported the updated file as `index_with_job.html` so you can grab it directly or copy that snippet into your `index.html` before pushing to GitHub Pages[cite: 19].
 
             let timerHtml = "";
             if (d.hold_awaiting_swap) {
