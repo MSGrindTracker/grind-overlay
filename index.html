@@ -396,14 +396,6 @@
         .replace(/"/g, "&quot;");
     }
 
-    function escapeHtml(str) {
-      return String(str ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
     const REGION_TAG_RE = /(?:\|\s*(NA|LATAM|EU|AUS|APAC)\s*\|?|\[\s*(NA|LATAM|EU|AUS|APAC)\s*\])\s*$/i;
 
     function extractRegionCode(rawText) {
