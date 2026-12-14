@@ -436,13 +436,109 @@
       };
     }
 
+    const I18N = {
+      en: {
+        title: "LIVE GRIND BOARD",
+        connecting: "Connecting to live board...",
+        popOut: "Pop-Out Window",
+        compact: "Compact",
+        demo: "Demo Data",
+        syncUrl: "Sync URL",
+        jsonPlaceholder: "Firebase overlay JSON URL",
+        hintPrefix: "Tip: Run MapleStory Classic in ",
+        hintWindowed: "Windowed",
+        hintOr: " or ",
+        hintBorderless: "Borderless Windowed",
+        hintSuffix: " mode.",
+        noActive: "No Active Grinders — All maps and channels are open!",
+        activeGrindersTitle: (n) => `ACTIVE GRINDERS (${n})`,
+        waitlistQueueTitle: (n) => `WAITLIST QUEUE (${n})`,
+        pillActive: (n) => `ACTIVE: ${n}`,
+        pillQueue: (n) => `QUEUE: ${n}`,
+        pillMaps: (n) => `MAPS: ${n}`,
+        holdPrefix: "Hold: ",
+        guestLabel: "Guest",
+        awaitingSwap: "AWAITING SWAP",
+        minsLeft: (m, warn) => (warn ? `⚠️ ${m}m left` : `${m}m left`),
+        noTimer: (elapsed) => `${elapsed} · NO TIMER`,
+        queueEmpty: "Queue is empty — no players waiting.",
+        anyOpenSpot: "Any Open Spot",
+        showingDemo: "Showing empty/demo board",
+        unreachable: (msg) => `Live feed unreachable (${msg}) - showing fallback`,
+        syncError: (msg) => `Sync error: ${msg}`,
+        popoutBlocked: (msg) => `Pop-out blocked or unsupported (${msg})`,
+      },
+      ko: {
+        title: "실시간 사냥터 현황판",
+        connecting: "실시간 현황판에 연결 중...",
+        popOut: "팝아웃 창",
+        compact: "컴팩트",
+        demo: "데모 데이터",
+        syncUrl: "URL 동기화",
+        jsonPlaceholder: "Firebase 오버레이 JSON URL",
+        hintPrefix: "팁: 메이플스토리 클래식을 ",
+        hintWindowed: "창 모드",
+        hintOr: " 또는 ",
+        hintBorderless: "테두리 없는 창 모드",
+        hintSuffix: "로 실행하세요.",
+        noActive: "현재 사냥 중인 유저가 없습니다 — 모든 사냥터와 채널이 비어 있습니다!",
+        activeGrindersTitle: (n) => `현재 사냥 중인 유저 (${n})`,
+        waitlistQueueTitle: (n) => `대기열 명단 (${n})`,
+        pillActive: (n) => `사냥중: ${n}`,
+        pillQueue: (n) => `대기열: ${n}`,
+        pillMaps: (n) => `사냥터: ${n}`,
+        holdPrefix: "대리: ",
+        guestLabel: "게스트",
+        awaitingSwap: "교대 대기중",
+        minsLeft: (m, warn) => (warn ? `⚠️ ${m}분 남음` : `${m}분 남음`),
+        noTimer: (elapsed) => `${elapsed} · 무제한`,
+        queueEmpty: "대기열이 비어 있습니다 — 대기 중인 유저가 없습니다.",
+        anyOpenSpot: "빈자리 아무 곳이나",
+        showingDemo: "빈/데모 보드 표시 중",
+        unreachable: (msg) => `실시간 피드 연결 실패 (${msg}) - 기본 화면 표시 중`,
+        syncError: (msg) => `동기화 오류: ${msg}`,
+        popoutBlocked: (msg) => `팝아웃 창을 열 수 없거나 지원되지 않습니다 (${msg})`,
+      },
+    };
+
+    let currentLang = "en";
+
+    function tr(key, ...args) {
+      const table = I18N[currentLang] || I18N.en;
+      const val = table[key] !== undefined ? table[key] : I18N.en[key];
+      return typeof val === "function" ? val(...args) : val;
+    }
+
+    function applyStaticTranslations(lang) {
+      currentLang = lang === "ko" ? "ko" : "en";
+      document.documentElement.lang = currentLang;
+      const h1 = document.querySelector(".brand h1");
+      if (h1) h1.textContent = tr("title");
+      const popOutBtn = document.getElementById("popOutBtn");
+      if (popOutBtn) popOutBtn.textContent = tr("popOut");
+      const compactBtn = document.getElementById("compactBtn");
+      if (compactBtn) compactBtn.textContent = tr("compact");
+      const demoBtn = document.getElementById("demoBtn");
+      if (demoBtn) demoBtn.textContent = tr("demo");
+      const connectBtn = document.getElementById("connectBtn");
+      if (connectBtn) connectBtn.textContent = tr("syncUrl");
+      const urlInput = document.getElementById("jsonUrlInput");
+      if (urlInput) urlInput.placeholder = tr("jsonPlaceholder");
+      const hintEl = document.querySelector(".hint");
+      if (hintEl) {
+        hintEl.innerHTML = `${escapeHtml(tr("hintPrefix"))}<strong>${escapeHtml(tr("hintWindowed"))}</strong>${escapeHtml(tr("hintOr"))}<strong>${escapeHtml(tr("hintBorderless"))}</strong>${escapeHtml(tr("hintSuffix"))}`;
+      }
+    }
+
     function formatElapsed(startTs, nowSec) {
-      if (!startTs) return "0m";
+      if (!startTs) return currentLang === "ko" ? "0분" : "0m";
       const mins = Math.max(0, Math.floor((nowSec - Number(startTs)) / 60));
       if (mins >= 60) {
-        return `${Math.floor(mins / 60)}h ${mins % 60}m`;
+        return currentLang === "ko"
+          ? `${Math.floor(mins / 60)}시간 ${mins % 60}분`
+          : `${Math.floor(mins / 60)}h ${mins % 60}m`;
       }
-      return `${mins}m`;
+      return currentLang === "ko" ? `${mins}분` : `${mins}m`;
     }
 
     function buildBoardHtml(data) {
@@ -479,7 +575,7 @@
 
       let grindersHtml = "";
       if (entries.length === 0) {
-        grindersHtml = `<div class="empty">No Active Grinders — All maps and channels are open!</div>`;
+        grindersHtml = `<div class="empty">${escapeHtml(tr("noActive"))}</div>`;
       } else {
         for (const [mapName, list] of grouped.entries()) {
           const accent = mapColorMap.get(mapName) || "#3498DB";
@@ -490,8 +586,8 @@
             const lvlText = d.level !== undefined && d.level !== null && d.level !== "" ? `• Lv. ${escapeHtml(d.level)}` : "";
             const jobText = d.job ? escapeHtml(d.job) : "";
             const holdOrGuestText = d.hold_owner_id
-              ? `Hold: ${escapeHtml(d.hold_owner_name || "Owner")}`
-              : ((d.is_guest || String(d.uid).startsWith("guest_")) ? "Guest" : "");
+              ? `${escapeHtml(tr("holdPrefix"))}${escapeHtml(d.hold_owner_name || "Owner")}`
+              : ((d.is_guest || String(d.uid).startsWith("guest_")) ? escapeHtml(tr("guestLabel")) : "");
             const subParts = [jobText, holdOrGuestText].filter(Boolean);
             const subTag = subParts.length
               ? `<span class="subtag" style="width: 100%;">${subParts.join(" • ")}</span>`
@@ -499,15 +595,19 @@
 
             let timerHtml = "";
             if (d.hold_awaiting_swap) {
-              timerHtml = `<span class="timer swap">AWAITING SWAP</span>`;
+              timerHtml = `<span class="timer swap">${escapeHtml(tr("awaitingSwap"))}</span>`;
             } else if (endSec > 0) {
               const remMins = Math.max(0, Math.round(remSec / 60));
-              const label = isWarn ? `⚠️ ${remMins}m left` : `${remMins}m left`;
-              timerHtml = `<span class="timer ${isWarn ? "warn" : ""}">${label}</span>`;
+              const label = tr("minsLeft", remMins, isWarn);
+              timerHtml = `<span class="timer ${isWarn ? "warn" : ""}">${escapeHtml(label)}</span>`;
             } else {
               const elapsed = formatElapsed(d.start_ts, nowSec);
-              timerHtml = `<span class="timer muted">${elapsed} · NO TIMER</span>`;
+              timerHtml = `<span class="timer muted">${escapeHtml(tr("noTimer", elapsed))}</span>`;
             }
+
+            const chLabel = currentLang === "ko"
+              ? `${escapeHtml(d.channel || "1")}채널`
+              : `Ch ${escapeHtml(d.channel || "1")}`;
 
             return `
               <div class="row ${isWarn ? "warn" : ""}" style="border-left-color: ${accent};">
@@ -516,7 +616,7 @@
                   ${lvlText ? `<span class="lvl">${lvlText}</span>` : ""}
                   ${subTag}
                 </div>
-                <div class="ch">Ch ${escapeHtml(d.channel || "1")}</div>
+                <div class="ch">${chLabel}</div>
                 <div class="plat-badge">${escapeHtml(d.platform || "Any")}</div>
                 <div>${timerHtml}</div>
               </div>
@@ -534,17 +634,19 @@
 
       let queueHtml = "";
       if (queueArr.length === 0) {
-        queueHtml = `<div class="empty">Queue is empty — no players waiting.</div>`;
+        queueHtml = `<div class="empty">${escapeHtml(tr("queueEmpty"))}</div>`;
       } else {
         queueHtml = queueArr.map((entry, idx) => {
           const queueDisplay = entry && (entry.name || entry.ign)
             ? formatGrinderIgnWithRegion(entry)
             : "Player";
+          const rawPref = String(entry.label || "Any Open Spot");
+          const dispPref = rawPref === "Any Open Spot" ? tr("anyOpenSpot") : rawPref;
           return `
           <div class="queue-row">
             <span class="q-rank">#${idx + 1}</span>
             <span class="q-name">${escapeHtml(queueDisplay)}</span>
-            <span class="q-pref">${escapeHtml(entry.label || "Any Open Spot")}</span>
+            <span class="q-pref">${escapeHtml(dispPref)}</span>
           </div>
         `;
         }).join("");
@@ -552,16 +654,16 @@
 
       return `
         <div class="summary-bar">
-          <div class="pill"><span class="dot" style="background:${entries.length ? "#2ECC71" : "#666B75"}"></span>ACTIVE: ${entries.length}</div>
-          <div class="pill"><span class="dot" style="background:${queueArr.length ? "#F5B041" : "#666B75"}"></span>QUEUE: ${queueArr.length}</div>
-          <div class="pill"><span class="dot" style="background:${distinctMaps.length ? "#3498DB" : "#666B75"}"></span>MAPS: ${distinctMaps.length}</div>
+          <div class="pill"><span class="dot" style="background:${entries.length ? "#2ECC71" : "#666B75"}"></span>${escapeHtml(tr("pillActive", entries.length))}</div>
+          <div class="pill"><span class="dot" style="background:${queueArr.length ? "#F5B041" : "#666B75"}"></span>${escapeHtml(tr("pillQueue", queueArr.length))}</div>
+          <div class="pill"><span class="dot" style="background:${distinctMaps.length ? "#3498DB" : "#666B75"}"></span>${escapeHtml(tr("pillMaps", distinctMaps.length))}</div>
         </div>
         <div class="section">
-          <div class="section-title">ACTIVE GRINDERS (${entries.length})</div>
+          <div class="section-title">${escapeHtml(tr("activeGrindersTitle", entries.length))}</div>
           ${grindersHtml}
         </div>
         <div class="section">
-          <div class="section-title">WAITLIST QUEUE (${queueArr.length})</div>
+          <div class="section-title">${escapeHtml(tr("waitlistQueueTitle", queueArr.length))}</div>
           ${queueHtml}
         </div>
       `;
@@ -627,6 +729,13 @@
           ? record.guilds[guildId]
           : null;
       const sourceObj = guildScoped || record || {};
+      const rawLang = String(
+        (guildScoped && guildScoped.language) ||
+        (record && record.language) ||
+        "en"
+      ).toLowerCase();
+      currentLang = rawLang === "ko" ? "ko" : "en";
+      applyStaticTranslations(currentLang);
       latestData = {
         active_grinders: sourceObj.active_grinders || {},
         waitlist_queue: sourceObj.waitlist_queue || [],
@@ -634,7 +743,8 @@
       renderBoard(latestData);
       const nowTime = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
       const guildLabel = guildId ? ` (Guild ${guildId})` : "";
-      document.getElementById("statusLine").textContent = `Live synced${guildLabel} • ${nowTime}`;
+      const syncedPrefix = currentLang === "ko" ? "실시간 동기화됨" : "Live synced";
+      document.getElementById("statusLine").textContent = `${syncedPrefix}${guildLabel} • ${nowTime}`;
     }
 
     function startPolling(url) {
@@ -679,7 +789,7 @@
       try {
         await openPipWindow();
       } catch (err) {
-        document.getElementById("statusLine").textContent = `Pop-out blocked or unsupported (${err.message})`;
+        document.getElementById("statusLine").textContent = tr("popoutBlocked", err.message);
       }
     });
 
@@ -694,7 +804,7 @@
       }
       latestData = getSampleData();
       renderBoard(latestData);
-      document.getElementById("statusLine").textContent = "Showing empty/demo board";
+      document.getElementById("statusLine").textContent = tr("showingDemo");
     });
 
     document.getElementById("connectBtn").addEventListener("click", async () => {
@@ -704,7 +814,7 @@
         await fetchFromUrl(url);
         startPolling(url);
       } catch (err) {
-        document.getElementById("statusLine").textContent = `Sync error: ${err.message}`;
+        document.getElementById("statusLine").textContent = tr("syncError", err.message);
       }
     });
 
@@ -721,7 +831,7 @@
       .catch((err) => {
         latestData = getSampleData();
         renderBoard(latestData);
-        document.getElementById("statusLine").textContent = `Live feed unreachable (${err.message}) - showing fallback`;
+        document.getElementById("statusLine").textContent = tr("unreachable", err.message);
       });
   </script>
 </body>
