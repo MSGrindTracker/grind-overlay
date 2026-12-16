@@ -251,12 +251,12 @@
     .queue-row {
       background: var(--card);
       border-radius: 9px;
-      padding: 8px 12px;
+      padding: 10px 12px;
       margin-bottom: 6px;
       display: grid;
-      grid-template-columns: 44px minmax(130px, 1fr) minmax(150px, 1.5fr);
+      grid-template-columns: 44px minmax(140px, 1fr) minmax(180px, 2fr);
       align-items: center;
-      gap: 10px;
+      gap: 12px;
       font-size: 13px;
       min-width: 0;
       max-width: 100%;
@@ -268,23 +268,34 @@
       color: var(--gold);
       font-weight: 800;
       font-size: 12px;
-      padding: 4px 8px;
+      padding: 5px 8px;
       border-radius: 6px;
       text-align: center;
+      align-self: center;
     }
 
     .q-name {
       font-weight: 700;
       overflow-wrap: anywhere;
       min-width: 0;
+      align-self: center;
     }
 
     .q-pref {
       color: var(--muted);
-      text-align: right;
+      text-align: left;
       font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      line-height: 1.35;
       overflow-wrap: anywhere;
       min-width: 0;
+    }
+
+    .q-pref-line {
+      word-break: break-word;
+      overflow-wrap: anywhere;
     }
 
     @media (max-width: 460px) {
@@ -633,6 +644,72 @@
       }
 
       let queueHtml = "";
+      function splitQueuePrefLines(entry) {
+        if (!entry || typeof entry !== "object") {
+          return [tr("anyOpenSpot")];
+        }
+        const ptype = entry.pref_type;
+        if (ptype === "any") {
+          return [tr("anyOpenSpot")];
+        }
+        if (ptype === "combo" && Array.isArray(entry.rules)) {
+          const lines = [];
+          for (const r of entry.rules) {
+            if (!r || typeof r !== "object") continue;
+            if (r.type === "map_platforms") {
+              const m = r.map || "Unknown";
+              const plats = Array.isArray(r.platforms) ? r.platforms : [];
+              if (plats.length) {
+                for (const p of plats) lines.push(`${m} — ${p} (Any Ch)`);
+              } else {
+                lines.push(`${m} (Any Spot)`);
+              }
+            } else if (r.type === "map" && Array.isArray(r.maps)) {
+              for (const m of r.maps) lines.push(`${m} (Any Spot)`);
+            } else if (r.type === "spot" && Array.isArray(r.spots)) {
+              for (const s of r.spots) {
+                lines.push(`${s.map} — Ch ${s.channel} (${s.platform})`);
+              }
+            }
+          }
+          if (lines.length) return lines;
+        }
+        if (ptype === "map") {
+          const maps = Array.isArray(entry.maps) && entry.maps.length
+            ? entry.maps
+            : (entry.map ? [entry.map] : []);
+          if (maps.length) return maps.map((m) => `${m} (Any Spot)`);
+        }
+        if (ptype === "map_platform") {
+          const m = entry.map || "Unknown";
+          const plats = Array.isArray(entry.platforms) && entry.platforms.length
+            ? entry.platforms
+            : (entry.platform ? [entry.platform] : []);
+          if (plats.length) return plats.map((p) => `${m} — ${p} (Any Ch)`);
+        }
+        if (ptype === "spot") {
+          const spots = Array.isArray(entry.spots) && entry.spots.length
+            ? entry.spots
+            : (entry.map && entry.channel != null && entry.platform
+                ? [{ map: entry.map, channel: entry.channel, platform: entry.platform }]
+                : []);
+          if (spots.length) {
+            return spots.map((s) => `${s.map} — Ch ${s.channel} (${s.platform})`);
+          }
+        }
+        const rawPref = String(entry.label || "Any Open Spot").trim();
+        if (!rawPref || rawPref === "Any Open Spot") {
+          return [tr("anyOpenSpot")];
+        }
+        if (rawPref.includes(" • ")) {
+          return rawPref.split(" • ").map((part) => part.trim()).filter(Boolean);
+        }
+        if (rawPref.includes(" or ")) {
+          return rawPref.split(" or ").map((part) => part.trim()).filter(Boolean);
+        }
+        return [rawPref];
+      }
+
       if (queueArr.length === 0) {
         queueHtml = `<div class="empty">${escapeHtml(tr("queueEmpty"))}</div>`;
       } else {
@@ -640,13 +717,15 @@
           const queueDisplay = entry && (entry.name || entry.ign)
             ? formatGrinderIgnWithRegion(entry)
             : "Player";
-          const rawPref = String(entry.label || "Any Open Spot");
-          const dispPref = rawPref === "Any Open Spot" ? tr("anyOpenSpot") : rawPref;
+          const prefLines = splitQueuePrefLines(entry);
+          const prefLinesHtml = prefLines
+            .map((lineText) => `<div class="q-pref-line">${escapeHtml(lineText)}</div>`)
+            .join("");
           return `
           <div class="queue-row">
             <span class="q-rank">#${idx + 1}</span>
             <span class="q-name">${escapeHtml(queueDisplay)}</span>
-            <span class="q-pref">${escapeHtml(dispPref)}</span>
+            <div class="q-pref">${prefLinesHtml}</div>
           </div>
         `;
         }).join("");
