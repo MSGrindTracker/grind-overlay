@@ -371,15 +371,34 @@
     }
 
     async function fetchFromUrl(url) {
-      const res = await fetch(`${url}${url.includes("?") ? "&" : "?"}_t=${Date.now()}`, { cache: "no-store" });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const json = await res.json();
-      const record = json?.record && typeof json.record === "object" ? json.record : json;
-      latestData = { active_grinders: record?.active_grinders || {}, waitlist_queue: record?.waitlist_queue || [] };
-      renderBoard(latestData);
-      document.getElementById("statusLine").textContent = `Live synced • ${new Date().toLocaleTimeString()}`;
-    }
+  const res = await fetch(`${url}${url.includes("?") ? "&" : "?"}_t=${Date.now()}`, { cache: "no-store" });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const json = await res.json();
+  const record = json?.record && typeof json.record === "object" ? json.record : json;
 
+  const params = new URLSearchParams(window.location.search);
+  const guildId = (params.get("guild") || "").trim();
+  const guildsObj = record && typeof record.guilds === "object" ? record.guilds : null;
+
+  const guildScoped =
+    guildId && guildsObj && guildsObj[guildId] && typeof guildsObj[guildId] === "object"
+      ? guildsObj[guildId]
+      : null;
+
+  const sourceObj = guildScoped || record || {};
+  latestData = {
+    active_grinders: sourceObj.active_grinders || {},
+    waitlist_queue: sourceObj.waitlist_queue || [],
+  };
+  renderBoard(latestData);
+
+  const guildLabel = guildScoped
+    ? ` (Guild ${guildId})`
+    : guildId
+      ? ` (Guild ${guildId} not found — showing root)`
+      : "";
+  document.getElementById("statusLine").textContent = `Live synced${guildLabel} • ${new Date().toLocaleTimeString()}`;
+}
     function startPolling(url) {
       if (syncTimer) clearInterval(syncTimer);
       syncTimer = setInterval(() => { if (!document.hidden) fetchFromUrl(url).catch(() => {}); }, POLL_INTERVAL_MS);
