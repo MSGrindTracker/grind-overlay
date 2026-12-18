@@ -1158,29 +1158,48 @@
       return { exp: best, pct };
     }
 
-    function looksLikeMapleStoryHud(videoEl, nudgePx = 0) {
+    function detectHudBar(videoEl) {
       const W = videoEl.videoWidth, H = videoEl.videoHeight;
       if (!W || !H || W < 640 || H < 360) return { ok: false, reason: `size ${W}x${H}` };
       xpFrameCanvas.width = W;
       xpFrameCanvas.height = H;
       xpFrameCtx.drawImage(videoEl, 0, 0, W, H);
 
-      const barH = Math.max(24, Math.round(H * 0.052));
-      const barY = Math.min(Math.max(0, H - barH), Math.max(0, H - barH - Math.round(H * 0.008) + nudgePx));
-      const expX = Math.max(0, Math.round(W * 0.50));
-      const expW = Math.min(W - expX, Math.max(40, Math.round(W * 0.22)));
-      const data = xpFrameCtx.getImageData(expX, barY, expW, barH).data;
+      const searchTop = Math.max(0, Math.round(H * 0.76));
+      const searchHeight = H - searchTop;
+      const strip = xpFrameCtx.getImageData(0, searchTop, W, searchHeight).data;
+      const bandH = Math.max(18, Math.round(H * 0.045));
+      const stepY = Math.max(4, Math.round(H * 0.008));
 
-      let darkPx = 0, goldPx = 0;
-      const totalPx = data.length / 4;
-      for (let i = 0; i < data.length; i += 4) {
-        const r = data[i], g = data[i + 1], b = data[i + 2];
-        if (0.299 * r + 0.587 * g + 0.114 * b < 55) darkPx++;
-        if (r > 130 && g > 110 && b < 110) goldPx++;
+      let best = { score: -1, barY: searchTop, barH: bandH, darkRatio: 0, goldRatio: 0, W, H };
+      const xStart = Math.round(W * 0.25);
+      const xEnd = Math.round(W * 0.75);
+      const xStep = Math.max(2, Math.round((xEnd - xStart) / 140));
+
+      for (let relY = 0; relY + bandH <= searchHeight; relY += stepY) {
+        let redPx = 0, bluePx = 0, goldPx = 0, darkPx = 0, sampled = 0;
+        for (let y = relY; y < relY + bandH; y += 3) {
+          for (let x = xStart; x < xEnd; x += xStep) {
+            const idx = (y * W + x) * 4;
+            const r = strip[idx], g = strip[idx + 1], b = strip[idx + 2];
+            sampled++;
+            if (0.299 * r + 0.587 * g + 0.114 * b < 55) darkPx++;
+            if (r > 165 && g < 85 && b < 85) redPx++;
+            if (b > 165 && r < 110 && g < 165) bluePx++;
+            if (r > 130 && g > 110 && b < 115) goldPx++;
+          }
+        }
+        if (!sampled) continue;
+        const darkRatio = darkPx / sampled;
+        const goldRatio = goldPx / sampled;
+        const landmarkScore = (redPx + bluePx) / sampled + goldRatio * 4;
+        if (landmarkScore > best.score) {
+          best = { score: landmarkScore, barY: searchTop + relY, barH: bandH, darkRatio, goldRatio, W, H };
+        }
       }
-      const darkRatio = darkPx / totalPx;
-      const goldRatio = goldPx / totalPx;
-      return { ok: darkRatio > 0.15 && goldRatio > 0.003, darkRatio, goldRatio, W, H, barY };
+
+      best.ok = best.score > 0.03 && best.darkRatio > 0.12;
+      return best;
     }
 
     function resetXpSession(reason = "EXP session reset.") {
@@ -1221,43 +1240,43 @@
     }
 
     async function scanXpFrame(forceStart = false) {
-      if (!xpStream || xpBusy || xpVideo.readyState < 2) return;
-      if (xpPaused && !forceStart) return;
-      xpBusy = true;
-      try {
-        const nudge = Number(document.getElementById("xpHudNudge")?.value || 0);
-        const hudCheck = looksLikeMapleStoryHud(xpVideo, nudge);
-        if (!hudCheck.ok) {
-          xpBadStreak++;
-          const diag = hudCheck.darkRatio !== undefined
-            ? ` (${hudCheck.W}x${hudCheck.H}, y=${hudCheck.barY}, dark=${(hudCheck.darkRatio * 100).toFixed(1)}%, gold=${(hudCheck.goldRatio * 100).toFixed(2)}%)`
-            : ` (${hudCheck.reason})`;
-          if (!xpHudVerified) {
-            setXpStatus("Wrong Window", "paused");
-            xpLog(`Blocked: shared window does not match MapleStory Classic HUD${diag}.`);
-          } else if (xpBadStreak >= 2) {
-            xpPaused = true;
-            document.getElementById("xpPauseBtn").textContent = "Resume";
-            setXpStatus("Paused (Off-Game)", "paused");
-          }
-          return;
-        }
-        xpBadStreak = 0;
+  if (!xpStream || xpBusy || xpVideo.readyState < 2) return;
+  if (xpPaused && !forceStart) return;
+  xpBusy = true;
+  try {
+    const nudge = Number(document.getElementById("xpHudNudge")?.value || 0);
+    const hudCheck = detectHudBar(xpVideo);
+    if (!hudCheck.ok) {
+      xpBadStreak++;
+      const diag = hudCheck.darkRatio !== undefined
+        ? ` (${hudCheck.W}x${hudCheck.H}, y=${hudCheck.barY}, dark=${(hudCheck.darkRatio * 100).toFixed(1)}%, gold=${(hudCheck.goldRatio * 100).toFixed(2)}%)`
+        : ` (${hudCheck.reason})`;
+      if (!xpHudVerified) {
+        setXpStatus("Wrong Window", "paused");
+        xpLog(`Blocked: shared window does not match MapleStory Classic HUD${diag}.`);
+      } else if (xpBadStreak >= 2) {
+        xpPaused = true;
+        document.getElementById("xpPauseBtn").textContent = "Resume";
+        setXpStatus("Paused (Off-Game)", "paused");
+      }
+      return;
+    }
+    xpBadStreak = 0;
 
-        const W = xpVideo.videoWidth, H = xpVideo.videoHeight;
-        const barH = Math.round(H * 0.052);
-        const barY = hudCheck.barY;
+    const W = xpVideo.videoWidth, H = xpVideo.videoHeight;
+    const barH = hudCheck.barH;
+    const barY = Math.min(Math.max(0, H - barH), Math.max(0, hudCheck.barY + nudge));
 
-        const lvCanvas = prepXpCrop(W * 0.20, barY, W * 0.08, barH, document.getElementById("xpCropLv"), 3);
-        const ignCanvas = prepXpCrop(W * 0.275, barY, W * 0.09, barH, document.getElementById("xpCropIgn"), 3);
-        const expCanvas = prepXpCrop(W * 0.555, barY, W * 0.125, barH, document.getElementById("xpCropExp"), 3);
+    const lvCanvas = prepXpCrop(W * 0.20, barY, W * 0.08, barH, document.getElementById("xpCropLv"), 3);
+    const ignCanvas = prepXpCrop(W * 0.275, barY, W * 0.09, barH, document.getElementById("xpCropIgn"), 3);
+    const expCanvas = prepXpCrop(W * 0.555, barY, W * 0.125, barH, document.getElementById("xpCropExp"), 3);
 
-        const worker = await ensureXpWorker();
-        const [lvRes, ignRes, expRes] = await Promise.all([
-          worker.recognize(lvCanvas),
-          worker.recognize(ignCanvas),
-          worker.recognize(expCanvas),
-        ]);
+    const worker = await ensureXpWorker();
+    const [lvRes, ignRes, expRes] = await Promise.all([
+      worker.recognize(lvCanvas),
+      worker.recognize(ignCanvas),
+      worker.recognize(expCanvas),
+    ]);
 
         const parsedLv = (lvRes.data.text || "").match(/\b(\d{1,3})\b/) ? parseInt((lvRes.data.text || "").match(/\b(\d{1,3})\b/)[1], 10) : null;
         const parsedIgn = (ignRes.data.text || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 16) || null;
