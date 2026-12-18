@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GrindBot Live Board - Pop-Out (v2026.12.18-hud3)</title>
+  <title>GrindBot Live Board - Pop-Out (v2026.12.18-desktop-720p)</title>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style id="overlay-styles">
     :root {
@@ -91,54 +91,17 @@
       transition: filter 0.15s ease;
     }
 
-    button:hover {
-      filter: brightness(1.12);
-    }
+    button:hover { filter: brightness(1.12); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.primary { background: var(--gold); color: #14161a; border-color: var(--gold); }
+    input#jsonUrlInput { width: 260px; max-width: 100%; color: #e2e6ef; }
 
-    button:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
+    .nav-tabs { display: inline-flex; gap: 6px; margin-right: 4px; }
+    .nav-tab.active { background: var(--gold); color: #14161a; border-color: var(--gold); }
+    .page-view { display: none; }
+    .page-view.active { display: block; }
 
-    button.primary {
-      background: var(--gold);
-      color: #14161a;
-      border-color: var(--gold);
-    }
-
-    input#jsonUrlInput {
-      width: 260px;
-      max-width: 100%;
-      color: #e2e6ef;
-    }
-
-    .nav-tabs {
-      display: inline-flex;
-      gap: 6px;
-      margin-right: 4px;
-    }
-
-    .nav-tab.active {
-      background: var(--gold);
-      color: #14161a;
-      border-color: var(--gold);
-    }
-
-    .page-view {
-      display: none;
-    }
-
-    .page-view.active {
-      display: block;
-    }
-
-    .summary-bar {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 12px;
-    }
-
+    .summary-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
     .pill {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -150,13 +113,7 @@
       align-items: center;
       gap: 7px;
     }
-
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      display: inline-block;
-    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 
     .section {
       background: var(--panel);
@@ -168,32 +125,11 @@
       max-width: 100%;
       overflow: hidden;
     }
+    .section-title { font-size: 13px; font-weight: 800; letter-spacing: 0.4px; margin-bottom: 10px; color: #e6eaf2; }
 
-    .section-title {
-      font-size: 13px;
-      font-weight: 800;
-      letter-spacing: 0.4px;
-      margin-bottom: 10px;
-      color: #e6eaf2;
-    }
-
-    .map-group {
-      margin-bottom: 12px;
-      min-width: 0;
-      max-width: 100%;
-      overflow: hidden;
-    }
-
-    .map-group:last-child {
-      margin-bottom: 0;
-    }
-
-    .map-header {
-      font-size: 13px;
-      font-weight: 700;
-      margin-bottom: 6px;
-      padding-left: 4px;
-    }
+    .map-group { margin-bottom: 12px; }
+    .map-group:last-child { margin-bottom: 0; }
+    .map-header { font-size: 13px; font-weight: 700; margin-bottom: 6px; padding-left: 4px; }
 
     .row {
       background: var(--card);
@@ -206,37 +142,12 @@
       grid-template-columns: minmax(150px, 1.5fr) 68px minmax(120px, 1.2fr) minmax(92px, auto);
       align-items: center;
       gap: 10px;
-      min-width: 0;
-      max-width: 100%;
-      overflow: hidden;
     }
-
-    .ign-wrap {
-      display: flex;
-      align-items: baseline;
-      gap: 6px;
-      flex-wrap: wrap;
-      min-width: 0;
-    }
-
-    .ign {
-      font-weight: 700;
-      font-size: 13px;
-      overflow-wrap: anywhere;
-    }
-
-    .lvl {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--gold);
-      white-space: nowrap;
-    }
-
-    .subtag {
-      font-size: 11px;
-      color: var(--muted);
-      white-space: nowrap;
-    }
+    .row.warn { border-color: var(--orange); background: #28231f; }
+    .ign-wrap { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; min-width: 0; }
+    .ign { font-weight: 700; font-size: 13px; overflow-wrap: anywhere; }
+    .lvl { font-size: 12px; font-weight: 700; color: var(--gold); white-space: nowrap; }
+    .subtag { font-size: 11px; color: var(--muted); white-space: nowrap; }
 
     .ch {
       display: inline-flex;
@@ -252,43 +163,11 @@
       font-weight: 700;
       white-space: nowrap;
     }
-
-    .plat-badge {
-      background: transparent;
-      color: var(--green);
-      border-radius: 0;
-      padding: 2px 0;
-      font-size: 12px;
-      font-weight: 700;
-      text-align: center;
-      white-space: normal;
-      overflow-wrap: anywhere;
-      min-width: 0;
-    }
-
-    .timer {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--green);
-      text-align: right;
-      white-space: nowrap;
-    }
-
-    .timer.warn {
-      color: var(--orange);
-    }
-
-    .timer.muted {
-      color: var(--muted);
-      font-weight: 600;
-    }
-
-    .timer.swap {
-      background: #a93226;
-      color: #ffffff;
-      padding: 4px 8px;
-      border-radius: 6px;
-    }
+    .plat-badge { color: var(--green); font-size: 12px; font-weight: 700; text-align: center; }
+    .timer { font-size: 12px; font-weight: 700; color: var(--green); text-align: right; white-space: nowrap; }
+    .timer.warn { color: var(--orange); }
+    .timer.muted { color: var(--muted); font-weight: 600; }
+    .timer.swap { background: #a93226; color: #fff; padding: 4px 8px; border-radius: 6px; }
 
     .queue-row {
       background: var(--card);
@@ -300,245 +179,43 @@
       align-items: center;
       gap: 12px;
       font-size: 13px;
-      min-width: 0;
-      max-width: 100%;
-      overflow: hidden;
     }
+    .q-rank { background: var(--panel); color: var(--gold); font-weight: 800; font-size: 12px; padding: 5px 8px; border-radius: 6px; text-align: center; }
+    .q-name { font-weight: 700; overflow-wrap: anywhere; }
+    .q-pref { color: var(--muted); font-size: 12px; display: flex; flex-direction: column; gap: 3px; }
+    .empty { background: var(--card); border-radius: 9px; padding: 14px; text-align: center; color: var(--muted); font-size: 13px; }
+    .hint { font-size: 11px; color: var(--muted); text-align: center; margin-top: 4px; }
+    body.compact .topbar, body.compact .hint { display: none; }
+    body.compact { padding: 8px; }
 
-    .q-rank {
-      background: var(--panel);
-      color: var(--gold);
-      font-weight: 800;
-      font-size: 12px;
-      padding: 5px 8px;
-      border-radius: 6px;
-      text-align: center;
-      align-self: center;
-    }
+    .xp-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .xp-btn-go { background: var(--green); color: #101417; border-color: var(--green); }
+    .xp-btn-danger { background: var(--red); color: #fff; border-color: var(--red); }
+    .xp-badge { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--card); color: var(--muted); border: 1px solid var(--border); }
+    .xp-badge.live { color: var(--green); border-color: var(--green); }
+    .xp-badge.paused { color: var(--orange); border-color: var(--orange); }
 
-    .q-name {
-      font-weight: 700;
-      overflow-wrap: anywhere;
-      min-width: 0;
-      align-self: center;
-    }
+    .xp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .xp-stat { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+    .xp-stat .k { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+    .xp-stat .v { font-size: 22px; font-weight: 800; color: var(--gold); margin-top: 4px; }
+    .xp-stat .s { font-size: 12px; color: var(--muted); margin-top: 3px; }
 
-    .q-pref {
-      color: var(--muted);
-      text-align: left;
-      font-size: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      line-height: 1.35;
-      overflow-wrap: anywhere;
-      min-width: 0;
-    }
-
-    .q-pref-line {
-      word-break: break-word;
-      overflow-wrap: anywhere;
-    }
-
-    @media (max-width: 460px) {
-      .row {
-        grid-template-columns: 1fr auto;
-      }
-
-      .ch {
-        order: 2;
-        text-align: right;
-      }
-
-      .plat-badge {
-        order: 3;
-        text-align: left;
-      }
-
-      .timer {
-        order: 4;
-      }
-
-      .queue-row {
-        grid-template-columns: 42px 1fr;
-      }
-
-      .q-pref {
-        grid-column: 1 / -1;
-        text-align: left;
-        padding-left: 4px;
-      }
-    }
-
-    .row.warn {
-      border-color: var(--orange);
-      background: #28231f;
-    }
-
-    .row:last-child,
-    .queue-row:last-child {
-      margin-bottom: 0;
-    }
-
-    .empty {
-      background: var(--card);
-      border-radius: 9px;
-      padding: 14px;
-      text-align: center;
-      color: var(--muted);
-      font-size: 13px;
-    }
-
-    .hint {
-      font-size: 11px;
-      color: var(--muted);
-      text-align: center;
-      margin-top: 4px;
-    }
-
-    body.compact .topbar,
-    body.compact .hint {
-      display: none;
-    }
-
-    body.compact {
-      padding: 8px;
-    }
-
-    .xp-toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-
-    .xp-btn-go {
-      background: var(--green);
-      color: #101417;
-      border-color: var(--green);
-    }
-
-    .xp-btn-danger {
-      background: var(--red);
-      color: #ffffff;
-      border-color: var(--red);
-    }
-
-    .xp-badge {
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 700;
-      background: var(--card);
-      color: var(--muted);
-      border: 1px solid var(--border);
-    }
-
-    .xp-badge.live {
-      color: var(--green);
-      border-color: var(--green);
-    }
-
-    .xp-badge.paused {
-      color: var(--orange);
-      border-color: var(--orange);
-    }
-
-    .xp-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-      gap: 10px;
-      margin-bottom: 12px;
-    }
-
-    .xp-stat {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px 14px;
-    }
-
-    .xp-stat .k {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.4px;
-    }
-
-    .xp-stat .v {
-      font-size: 22px;
-      font-weight: 800;
-      color: var(--gold);
-      margin-top: 4px;
-    }
-
-    .xp-stat .s {
-      font-size: 12px;
-      color: var(--muted);
-      margin-top: 3px;
-    }
-
-    .xp-controls-inline {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 12px;
-      font-size: 12px;
-      color: var(--muted);
-    }
-
-    .xp-controls-inline input[type="number"] {
-      width: 72px;
-      margin-left: 4px;
-    }
-
-    .xp-crops {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 10px;
-    }
-
-    .xp-crop-card {
-      background: var(--card);
-      border-radius: 8px;
-      padding: 8px;
-    }
-
-    .xp-crop-card .lbl {
-      font-size: 11px;
-      color: var(--muted);
-      margin-bottom: 6px;
-    }
-
-    .xp-crop-card canvas {
-      width: 100%;
-      height: auto;
-      display: block;
-      border-radius: 4px;
-      image-rendering: pixelated;
-    }
-
-    .xp-log {
-      max-height: 200px;
-      overflow-y: auto;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12px;
-      color: #d6dce8;
-    }
-
-    .xp-log div {
-      padding: 4px 0;
-      border-bottom: 1px solid #2c313d;
-    }
+    .xp-controls-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: 12px; color: var(--muted); }
+    .xp-controls-inline input[type="number"] { width: 72px; margin-left: 4px; }
+    .xp-crops { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+    .xp-crop-card { background: var(--card); border-radius: 8px; padding: 8px; }
+    .xp-crop-card .lbl { font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+    .xp-crop-card canvas { width: 100%; height: auto; display: block; border-radius: 4px; image-rendering: pixelated; }
+    .xp-log { max-height: 200px; overflow-y: auto; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #d6dce8; }
+    .xp-log div { padding: 4px 0; border-bottom: 1px solid #2c313d; }
   </style>
 </head>
 <body>
   <div id="appRoot">
     <div class="topbar">
       <div class="brand">
-        <h1>LIVE GRIND BOARD<span id="buildTag" class="build-tag">v2026.12.18-hud3</span></h1>
+        <h1>LIVE GRIND BOARD<span id="buildTag" class="build-tag">v2026.12.18-desktop-720p</span></h1>
         <div id="statusLine" class="status">Connecting to live board...</div>
       </div>
       <div class="controls">
@@ -556,17 +233,17 @@
 
     <div id="grindPageView" class="page-view active">
       <div id="boardContent"></div>
-      <div class="hint">Tip: Run MapleStory Classic in <strong>Windowed</strong> or <strong>Borderless Windowed</strong> mode.</div>
+      <div class="hint">Chrome or Edge on desktop · <strong>Full Screen</strong> or <strong>Windowed</strong>, <strong>1280×720+</strong>.</div>
     </div>
 
     <div id="expPageView" class="page-view">
       <div class="section xp-toolbar">
-        <button id="xpShareBtn" class="xp-btn-go" type="button">Share MapleStory Window</button>
+        <button id="xpShareBtn" class="xp-btn-go" type="button">Share Screen / Window (1280×720+)</button>
         <button id="xpPauseBtn" type="button" disabled>Pause</button>
         <button id="xpResetBtn" class="xp-btn-danger" type="button">Reset Session</button>
         <button id="xpScanNowBtn" type="button" disabled>Scan Now</button>
-        <span id="xpStatusBadge" class="xp-badge">Window Required</span>
-        <span id="xpOsBadge" class="xp-badge">OS: Detecting...</span>
+        <span id="xpStatusBadge" class="xp-badge">1280×720+ Required</span>
+        <span id="xpBrowserBadge" class="xp-badge">Browser: Checking...</span>
       </div>
 
       <div class="section xp-controls-inline">
@@ -574,14 +251,13 @@
         <label>AFK Auto-Pause (s): <input id="xpAfkSec" type="number" min="30" max="900" value="180" /></label>
         <label>HUD Bottom Nudge (px): <input id="xpHudNudge" type="number" min="-120" max="120" value="0" /></label>
         <label><input id="xpForceTrack" type="checkbox" /> Force Track (Bypass HUD Gate)</label>
-        <button id="xpResetOsNudgeBtn" type="button">Reset OS Default</button>
       </div>
 
       <div class="xp-grid">
         <div class="xp-stat">
           <div class="k">Character / Level</div>
           <div id="xpCharVal" class="v">—</div>
-          <div id="xpJobVal" class="s">Share MapleStory Classic window</div>
+          <div id="xpJobVal" class="s">Share Chrome/Edge window or screen (1280×720+)</div>
         </div>
         <div class="xp-stat">
           <div class="k">EXP / Hour</div>
@@ -601,7 +277,7 @@
       </div>
 
       <div class="section">
-        <div class="section-title">AUTO-DETECTED HUD CROPS (1366x768 BOTTOM BAR ANCHOR)</div>
+        <div class="section-title">AUTO-DETECTED HUD CROPS (1280×720+ BOTTOM BAR ANCHOR)</div>
         <div class="xp-crops">
           <div class="xp-crop-card"><div class="lbl">Level (LV.)</div><canvas id="xpCropLv"></canvas></div>
           <div class="xp-crop-card"><div class="lbl">IGN / Job</div><canvas id="xpCropIgn"></canvas></div>
@@ -617,425 +293,127 @@
   </div>
 
   <script>
-    const BUILD_VERSION = "v2026.12.18-hud3";
+    const BUILD_VERSION = "v2026.12.18-desktop-720p";
+    const MIN_WIDTH = 1280;
+    const MIN_HEIGHT = 720;
     const LIVE_JSON_URL = "https://ms-grind-bot-default-rtdb.firebaseio.com/grind_overlay.json";
     const MAP_COLORS = ["#3498DB", "#9B59B6", "#1ABC9C", "#E67E22", "#E74C3C", "#F1C40F", "#2ECC71", "#E91E63"];
     const POLL_INTERVAL_MS = 8000;
 
-    let latestData = null;
-    let syncTimer = null;
-    let tickTimer = null;
-    let activePipWin = null;
-
+    let latestData = null, syncTimer = null, tickTimer = null, activePipWin = null;
     document.title = `GrindBot Live Board - Pop-Out (${BUILD_VERSION})`;
     document.getElementById("jsonUrlInput").value = LIVE_JSON_URL;
 
+    function detectDesktopBrowser() {
+      const ua = navigator.userAgent || "";
+      if (/Edg\//i.test(ua)) return "Edge";
+      if (/Chrome\//i.test(ua) && !/OPR|Brave/i.test(ua)) return "Chrome";
+      return "Other";
+    }
+    const browserName = detectDesktopBrowser();
+    const browserBadge = document.getElementById("xpBrowserBadge");
+    if (browserBadge) browserBadge.textContent = `Browser: ${browserName}`;
+
     function escapeHtml(str) {
-      return String(str ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+      return String(str ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
 
-    const REGION_TAG_RE = /(?:\|\s*(NA|LATAM|EU|AUS|APAC)\s*\|?|\[\s*(NA|LATAM|EU|AUS|APAC)\s*\])\s*$/i;
-
-    function extractRegionCode(rawText) {
-      if (!rawText) return null;
-      const match = String(rawText).trim().match(REGION_TAG_RE);
-      if (!match) return null;
-      const code = (match[1] || match[2] || "").trim().toUpperCase();
-      return code || null;
-    }
-
-    function formatGrinderIgnWithRegion(entry) {
-      const baseIgn = String(entry?.name || entry?.ign || "Grinder").trim();
-      const isGuest = Boolean(entry?.is_guest || String(entry?.uid || "").startsWith("guest_"));
-      const explicitRegion = String(entry?.region || entry?.tz || "").trim().toUpperCase();
-      const regionCode =
-        extractRegionCode(baseIgn) ||
-        extractRegionCode(entry?.nick) ||
-        extractRegionCode(entry?.display_name) ||
-        (explicitRegion && explicitRegion !== "-" ? explicitRegion : null);
-
-      if (!regionCode || isGuest) return baseIgn;
-
-      const formattedTag = `| ${regionCode} |`;
-      if (baseIgn.toLowerCase().includes(formattedTag.toLowerCase())) return baseIgn;
-
-      const strippedBase = baseIgn.replace(REGION_TAG_RE, "").trim() || baseIgn;
-      return `${strippedBase} ${formattedTag}`;
-    }
-
-    function getSampleData() {
-      return { active_grinders: {}, waitlist_queue: [] };
-    }
-
-    const I18N = {
-      en: {
-        title: "LIVE GRIND BOARD",
-        connecting: "Connecting to live board...",
-        popOut: "Pop-Out Window",
-        compact: "Compact",
-        demo: "Demo Data",
-        syncUrl: "Sync URL",
-        jsonPlaceholder: "Firebase overlay JSON URL",
-        hintPrefix: "Tip: Run MapleStory Classic in ",
-        hintWindowed: "Windowed",
-        hintOr: " or ",
-        hintBorderless: "Borderless Windowed",
-        hintSuffix: " mode.",
-        noActive: "No Active Grinders — All maps and channels are open!",
-        activeGrindersTitle: (n) => `ACTIVE GRINDERS (${n})`,
-        waitlistQueueTitle: (n) => `WAITLIST QUEUE (${n})`,
-        pillActive: (n) => `ACTIVE: ${n}`,
-        pillQueue: (n) => `QUEUE: ${n}`,
-        pillMaps: (n) => `MAPS: ${n}`,
-        holdPrefix: "Hold: ",
-        guestLabel: "Guest",
-        awaitingSwap: "AWAITING SWAP",
-        minsLeft: (m, warn) => (warn ? `⚠️ ${m}m left` : `${m}m left`),
-        noTimer: (elapsed) => `${elapsed} · NO TIMER`,
-        queueEmpty: "Queue is empty — no players waiting.",
-        anyOpenSpot: "Any Open Spot",
-        showingDemo: "Showing empty/demo board",
-        unreachable: (msg) => `Live feed unreachable (${msg}) - showing fallback`,
-        syncError: (msg) => `Sync error: ${msg}`,
-        popoutBlocked: (msg) => `Pop-out blocked or unsupported (${msg})`,
-      },
-      ko: {
-        title: "실시간 사냥터 현황판",
-        connecting: "실시간 현황판에 연결 중...",
-        popOut: "팝아웃 창",
-        compact: "컴팩트",
-        demo: "데모 데이터",
-        syncUrl: "URL 동기화",
-        jsonPlaceholder: "Firebase 오버레이 JSON URL",
-        hintPrefix: "팁: 메이플스토리 클래식을 ",
-        hintWindowed: "창 모드",
-        hintOr: " 또는 ",
-        hintBorderless: "테두리 없는 창 모드",
-        hintSuffix: "로 실행하세요.",
-        noActive: "현재 사냥 중인 유저가 없습니다 — 모든 사냥터와 채널이 비어 있습니다!",
-        activeGrindersTitle: (n) => `현재 사냥 중인 유저 (${n})`,
-        waitlistQueueTitle: (n) => `대기열 명단 (${n})`,
-        pillActive: (n) => `사냥중: ${n}`,
-        pillQueue: (n) => `대기열: ${n}`,
-        pillMaps: (n) => `사냥터: ${n}`,
-        holdPrefix: "대리: ",
-        guestLabel: "게스트",
-        awaitingSwap: "교대 대기중",
-        minsLeft: (m, warn) => (warn ? `⚠️ ${m}분 남음` : `${m}분 남음`),
-        noTimer: (elapsed) => `${elapsed} · 무제한`,
-        queueEmpty: "대기열이 비어 있습니다 — 대기 중인 유저가 없습니다.",
-        anyOpenSpot: "빈자리 아무 곳이나",
-        showingDemo: "빈/데모 보드 표시 중",
-        unreachable: (msg) => `실시간 피드 연결 실패 (${msg}) - 기본 화면 표시 중`,
-        syncError: (msg) => `동기화 오류: ${msg}`,
-        popoutBlocked: (msg) => `팝아웃 창을 열 수 없거나 지원되지 않습니다 (${msg})`,
-      },
-    };
-
-    let currentLang = "en";
-
-    function tr(key, ...args) {
-      const table = I18N[currentLang] || I18N.en;
-      const val = table[key] !== undefined ? table[key] : I18N.en[key];
-      return typeof val === "function" ? val(...args) : val;
-    }
-
-    function applyStaticTranslations(lang) {
-      currentLang = lang === "ko" ? "ko" : "en";
-      document.documentElement.lang = currentLang;
-      const h1 = document.querySelector(".brand h1");
-      if (h1) {
-        h1.innerHTML = `${escapeHtml(tr("title"))}<span id="buildTag" class="build-tag">${escapeHtml(BUILD_VERSION)}</span>`;
-      }
-      const popOutBtn = document.getElementById("popOutBtn");
-      if (popOutBtn) popOutBtn.textContent = tr("popOut");
-      const compactBtn = document.getElementById("compactBtn");
-      if (compactBtn) compactBtn.textContent = tr("compact");
-      const demoBtn = document.getElementById("demoBtn");
-      if (demoBtn) demoBtn.textContent = tr("demo");
-      const connectBtn = document.getElementById("connectBtn");
-      if (connectBtn) connectBtn.textContent = tr("syncUrl");
-      const urlInput = document.getElementById("jsonUrlInput");
-      if (urlInput) urlInput.placeholder = tr("jsonPlaceholder");
-      const hintEl = document.querySelector(".hint");
-      if (hintEl) {
-        hintEl.innerHTML = `${escapeHtml(tr("hintPrefix"))}<strong>${escapeHtml(tr("hintWindowed"))}</strong>${escapeHtml(tr("hintOr"))}<strong>${escapeHtml(tr("hintBorderless"))}</strong>${escapeHtml(tr("hintSuffix"))}`;
-      }
-    }
-
-    function formatElapsed(startTs, nowSec) {
-      if (!startTs) return currentLang === "ko" ? "0분" : "0m";
-      const mins = Math.max(0, Math.floor((nowSec - Number(startTs)) / 60));
-      if (mins >= 60) {
-        return currentLang === "ko"
-          ? `${Math.floor(mins / 60)}시간 ${mins % 60}분`
-          : `${Math.floor(mins / 60)}h ${mins % 60}m`;
-      }
-      return currentLang === "ko" ? `${mins}분` : `${mins}m`;
-    }
+    function getSampleData() { return { active_grinders: {}, waitlist_queue: [] }; }
 
     function buildBoardHtml(data) {
       const grindersObj = (data && typeof data.active_grinders === "object" && data.active_grinders) || {};
       const queueArr = Array.isArray(data && data.waitlist_queue) ? data.waitlist_queue : [];
       const nowSec = Math.floor(Date.now() / 1000);
-
       const entries = Object.entries(grindersObj).map(([uid, info]) => ({ uid, ...(info || {}) }));
-      entries.sort((a, b) => {
-        const mapCmp = String(a.map || "Unknown").localeCompare(String(b.map || "Unknown"));
-        if (mapCmp !== 0) return mapCmp;
-        const chA = /^\d+$/.test(String(a.channel || "")) ? Number(a.channel) : 999;
-        const chB = /^\d+$/.test(String(b.channel || "")) ? Number(b.channel) : 999;
-        if (chA !== chB) return chA - chB;
-        return String(a.platform || "").localeCompare(String(b.platform || ""));
-      });
-
       const distinctMaps = [...new Set(entries.map((e) => e.map || "Unknown"))];
-      const mapColorMap = new Map();
-      distinctMaps.forEach((m, idx) => mapColorMap.set(m, MAP_COLORS[idx % MAP_COLORS.length]));
 
-      const grouped = new Map();
-      for (const item of entries) {
-        const m = item.map || "Unknown";
-        if (!grouped.has(m)) grouped.set(m, []);
-        grouped.get(m).push(item);
-      }
-
-      let grindersHtml = "";
-      if (entries.length === 0) {
-        grindersHtml = `<div class="empty">${escapeHtml(tr("noActive"))}</div>`;
-      } else {
-        for (const [mapName, list] of grouped.entries()) {
-          const accent = mapColorMap.get(mapName) || "#3498DB";
-          const rowsHtml = list.map((d) => {
+      const grindersHtml = entries.length === 0
+        ? `<div class="empty">No Active Grinders — All maps and channels are open!</div>`
+        : entries.map((d) => {
             const endSec = d.end_ts ? Number(d.end_ts) : 0;
-            const remSec = endSec ? endSec - nowSec : 0;
-            const isWarn = Boolean(endSec && ((remSec > 0 && remSec <= 300) || d.warned_5m));
-            const lvlText = d.level !== undefined && d.level !== null && d.level !== "" ? `• Lv. ${escapeHtml(d.level)}` : "";
-            const jobText = d.job ? escapeHtml(d.job) : "";
-            const holdOrGuestText = d.hold_owner_id
-              ? `${escapeHtml(tr("holdPrefix"))}${escapeHtml(d.hold_owner_name || "Owner")}`
-              : ((d.is_guest || String(d.uid).startsWith("guest_")) ? escapeHtml(tr("guestLabel")) : "");
-            const subParts = [jobText, holdOrGuestText].filter(Boolean);
-            const subTag = subParts.length ? `<span class="subtag" style="width: 100%;">${subParts.join(" • ")}</span>` : "";
-
-            let timerHtml = "";
-            if (d.hold_awaiting_swap) {
-              timerHtml = `<span class="timer swap">${escapeHtml(tr("awaitingSwap"))}</span>`;
-            } else if (endSec > 0) {
-              const remMins = Math.max(0, Math.round(remSec / 60));
-              timerHtml = `<span class="timer ${isWarn ? "warn" : ""}">${escapeHtml(tr("minsLeft", remMins, isWarn))}</span>`;
-            } else {
-              timerHtml = `<span class="timer muted">${escapeHtml(tr("noTimer", formatElapsed(d.start_ts, nowSec)))}</span>`;
-            }
-
-            const chRaw = String(d.channel || "1");
-            const chLabel = currentLang === "ko" ? `${escapeHtml(chRaw)}채널` : `Ch ${escapeHtml(chRaw)}`;
-            const CH_PILL_COLORS = [
-              ["#1f3a52", "#5dade2"], ["#3b284d", "#c39bd3"], ["#1b4332", "#52b788"],
-              ["#4a3219", "#f5b041"], ["#4e1f2a", "#ec7063"], ["#183e46", "#48c9b0"],
-            ];
-            const mapChannels = Array.from(new Set(list.map((x) => String(x.channel || "1")))).sort((a, b) => {
-              const aNum = /^\d+$/.test(a), bNum = /^\d+$/.test(b);
-              if (aNum && bNum) return Number(a) - Number(b);
-              if (aNum) return -1;
-              if (bNum) return 1;
-              return a.localeCompare(b);
-            });
-            const [chBg, chFg] = CH_PILL_COLORS[Math.max(0, mapChannels.indexOf(chRaw)) % CH_PILL_COLORS.length];
-
-            return `
-              <div class="row ${isWarn ? "warn" : ""}" style="border-left-color: ${accent};">
-                <div class="ign-wrap">
-                  <span class="ign">${escapeHtml(formatGrinderIgnWithRegion(d))}</span>
-                  ${lvlText ? `<span class="lvl">${lvlText}</span>` : ""}
-                  ${subTag}
-                </div>
-                <div class="ch" style="--ch-bg:${chBg};--ch-fg:${chFg};">${chLabel}</div>
-                <div class="plat-badge">${escapeHtml(d.platform || "Any")}</div>
-                <div>${timerHtml}</div>
-              </div>
-            `;
+            const remMins = endSec ? Math.max(0, Math.round((endSec - nowSec) / 60)) : 0;
+            const timerTxt = d.hold_awaiting_swap ? "AWAITING SWAP" : endSec > 0 ? `${remMins}m left` : "NO TIMER";
+            return `<div class="row" style="border-left-color:#3498DB;">
+              <div class="ign-wrap"><span class="ign">${escapeHtml(d.name || d.ign || "Grinder")}</span></div>
+              <div class="ch">Ch ${escapeHtml(d.channel || "1")}</div>
+              <div class="plat-badge">${escapeHtml(d.platform || "Any")}</div>
+              <div class="timer">${escapeHtml(timerTxt)}</div>
+            </div>`;
           }).join("");
 
-          grindersHtml += `
-            <div class="map-group">
-              <div class="map-header" style="color: ${accent};">${escapeHtml(mapName)} (${list.length})</div>
-              ${rowsHtml}
-            </div>
-          `;
-        }
-      }
-
-      function splitQueuePrefLines(entry) {
-        if (!entry || typeof entry !== "object") return [tr("anyOpenSpot")];
-        if (entry.pref_type === "any") return [tr("anyOpenSpot")];
-        if (entry.pref_type === "combo" && Array.isArray(entry.rules)) {
-          const lines = [];
-          for (const r of entry.rules) {
-            if (!r || typeof r !== "object") continue;
-            if (r.type === "map_platforms") {
-              const plats = Array.isArray(r.platforms) ? r.platforms : [];
-              if (plats.length) plats.forEach((p) => lines.push(`${r.map || "Unknown"} — ${p} (Any Ch)`));
-              else lines.push(`${r.map || "Unknown"} (Any Spot)`);
-            } else if (r.type === "map" && Array.isArray(r.maps)) {
-              r.maps.forEach((m) => lines.push(`${m} (Any Spot)`));
-            } else if (r.type === "spot" && Array.isArray(r.spots)) {
-              r.spots.forEach((s) => lines.push(`${s.map} — Ch ${s.channel} (${s.platform})`));
-            }
-          }
-          if (lines.length) return lines;
-        }
-        const rawPref = String(entry.label || "Any Open Spot").trim();
-        if (!rawPref || rawPref === "Any Open Spot") return [tr("anyOpenSpot")];
-        if (rawPref.includes(" • ")) return rawPref.split(" • ").map((p) => p.trim()).filter(Boolean);
-        return [rawPref];
-      }
-
-      let queueHtml = "";
-      if (queueArr.length === 0) {
-        queueHtml = `<div class="empty">${escapeHtml(tr("queueEmpty"))}</div>`;
-      } else {
-        queueHtml = queueArr.map((entry, idx) => {
-          const queueDisplay = entry && (entry.name || entry.ign) ? formatGrinderIgnWithRegion(entry) : "Player";
-          const prefLinesHtml = splitQueuePrefLines(entry).map((t) => `<div class="q-pref-line">${escapeHtml(t)}</div>`).join("");
-          return `
-            <div class="queue-row">
-              <span class="q-rank">#${idx + 1}</span>
-              <span class="q-name">${escapeHtml(queueDisplay)}</span>
-              <div class="q-pref">${prefLinesHtml}</div>
-            </div>
-          `;
-        }).join("");
-      }
+      const queueHtml = queueArr.length === 0
+        ? `<div class="empty">Queue is empty — no players waiting.</div>`
+        : queueArr.map((entry, idx) => `<div class="queue-row">
+            <span class="q-rank">#${idx + 1}</span>
+            <span class="q-name">${escapeHtml(entry?.name || entry?.ign || "Player")}</span>
+            <div class="q-pref">${escapeHtml(entry?.label || "Any Open Spot")}</div>
+          </div>`).join("");
 
       return `
         <div class="summary-bar">
-          <div class="pill"><span class="dot" style="background:${entries.length ? "#2ECC71" : "#666B75"}"></span>${escapeHtml(tr("pillActive", entries.length))}</div>
-          <div class="pill"><span class="dot" style="background:${queueArr.length ? "#F5B041" : "#666B75"}"></span>${escapeHtml(tr("pillQueue", queueArr.length))}</div>
-          <div class="pill"><span class="dot" style="background:${distinctMaps.length ? "#3498DB" : "#666B75"}"></span>${escapeHtml(tr("pillMaps", distinctMaps.length))}</div>
+          <div class="pill"><span class="dot" style="background:${entries.length ? "#2ECC71" : "#666B75"}"></span>ACTIVE: ${entries.length}</div>
+          <div class="pill"><span class="dot" style="background:${queueArr.length ? "#F5B041" : "#666B75"}"></span>QUEUE: ${queueArr.length}</div>
+          <div class="pill"><span class="dot" style="background:${distinctMaps.length ? "#3498DB" : "#666B75"}"></span>MAPS: ${distinctMaps.length}</div>
         </div>
-        <div class="section">
-          <div class="section-title">${escapeHtml(tr("activeGrindersTitle", entries.length))}</div>
-          ${grindersHtml}
-        </div>
-        <div class="section">
-          <div class="section-title">${escapeHtml(tr("waitlistQueueTitle", queueArr.length))}</div>
-          ${queueHtml}
-        </div>
+        <div class="section"><div class="section-title">ACTIVE GRINDERS (${entries.length})</div>${grindersHtml}</div>
+        <div class="section"><div class="section-title">WAITLIST QUEUE (${queueArr.length})</div>${queueHtml}</div>
       `;
-    }
-
-    function syncPipStyles(pipWin) {
-      if (!pipWin || pipWin.closed) return;
-      const styleEl = document.getElementById("overlay-styles");
-      if (!styleEl) return;
-      let pipStyle = pipWin.document.getElementById("overlay-styles");
-      if (!pipStyle) {
-        pipStyle = pipWin.document.createElement("style");
-        pipStyle.id = "overlay-styles";
-        pipWin.document.head.appendChild(pipStyle);
-      }
-      pipStyle.textContent = styleEl.textContent;
-      pipWin.document.body.style.cssText = "background:#16181d;color:#fff;padding:10px;margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Inter,sans-serif;";
     }
 
     function renderBoard(data) {
       const html = buildBoardHtml(data);
-      const mainContainer = document.getElementById("boardContent");
-      if (mainContainer) mainContainer.innerHTML = html;
+      const el = document.getElementById("boardContent");
+      if (el) el.innerHTML = html;
       if (activePipWin && !activePipWin.closed) {
-        syncPipStyles(activePipWin);
-        const pipContainer = activePipWin.document.getElementById("pipBoardContent");
-        if (pipContainer) pipContainer.innerHTML = html;
+        const pipEl = activePipWin.document.getElementById("pipBoardContent");
+        if (pipEl) pipEl.innerHTML = html;
       }
     }
 
-    function withCacheBust(rawUrl) {
-      return `${rawUrl}${rawUrl.includes("?") ? "&" : "?"}_t=${Date.now()}`;
-    }
-
     async function fetchFromUrl(url) {
-      const res = await fetch(withCacheBust(url), { cache: "no-store", headers: { "Cache-Control": "no-cache" } });
+      const res = await fetch(`${url}${url.includes("?") ? "&" : "?"}_t=${Date.now()}`, { cache: "no-store" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();
-      const record = json && json.record && typeof json.record === "object" ? json.record : json;
-      const params = new URLSearchParams(window.location.search);
-      const guildId = (params.get("guild") || "").trim();
-      const guildScoped = guildId && record?.guilds?.[guildId] && typeof record.guilds[guildId] === "object" ? record.guilds[guildId] : null;
-      const sourceObj = guildScoped || record || {};
-      const rawLang = String(guildScoped?.language || record?.language || "en").toLowerCase();
-      applyStaticTranslations(rawLang === "ko" ? "ko" : "en");
-      latestData = { active_grinders: sourceObj.active_grinders || {}, waitlist_queue: sourceObj.waitlist_queue || [] };
+      const record = json?.record && typeof json.record === "object" ? json.record : json;
+      latestData = { active_grinders: record?.active_grinders || {}, waitlist_queue: record?.waitlist_queue || [] };
       renderBoard(latestData);
-      const nowTime = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-      document.getElementById("statusLine").textContent = `${currentLang === "ko" ? "실시간 동기화됨" : "Live synced"}${guildId ? ` (Guild ${guildId})` : ""} • ${nowTime}`;
+      document.getElementById("statusLine").textContent = `Live synced • ${new Date().toLocaleTimeString()}`;
     }
 
     function startPolling(url) {
       if (syncTimer) clearInterval(syncTimer);
-      syncTimer = setInterval(() => {
-        if (!document.hidden) fetchFromUrl(url).catch(() => {});
-      }, POLL_INTERVAL_MS);
+      syncTimer = setInterval(() => { if (!document.hidden) fetchFromUrl(url).catch(() => {}); }, POLL_INTERVAL_MS);
     }
 
-    async function openPipWindow() {
-      if (activePipWin && !activePipWin.closed) {
-        activePipWin.focus();
-        renderBoard(latestData || getSampleData());
-        return;
-      }
+    document.getElementById("popOutBtn").addEventListener("click", async () => {
       if ("documentPictureInPicture" in window && window.documentPictureInPicture.requestWindow) {
         const pipWin = await window.documentPictureInPicture.requestWindow({ width: 560, height: 620 });
         activePipWin = pipWin;
-        syncPipStyles(pipWin);
         pipWin.document.body.innerHTML = `<div id="pipBoardContent"></div>`;
         renderBoard(latestData || getSampleData());
-        pipWin.addEventListener("pagehide", () => { activePipWin = null; }, { once: true });
-      } else {
-        const popup = window.open("", "GrindBotOverlayPopup", "width=560,height=620,resizable=yes,scrollbars=yes");
-        if (popup) {
-          activePipWin = popup;
-          syncPipStyles(popup);
-          popup.document.body.innerHTML = `<div id="pipBoardContent"></div>`;
-          renderBoard(latestData || getSampleData());
-        }
       }
-    }
-
-    document.getElementById("popOutBtn").addEventListener("click", () => openPipWindow().catch((e) => {
-      document.getElementById("statusLine").textContent = tr("popoutBlocked", e.message);
-    }));
+    });
     document.getElementById("compactBtn").addEventListener("click", () => document.body.classList.toggle("compact"));
     document.getElementById("demoBtn").addEventListener("click", () => {
       if (syncTimer) clearInterval(syncTimer);
-      syncTimer = null;
       latestData = getSampleData();
       renderBoard(latestData);
-      document.getElementById("statusLine").textContent = tr("showingDemo");
+      document.getElementById("statusLine").textContent = "Showing demo board";
     });
     document.getElementById("connectBtn").addEventListener("click", async () => {
       const url = document.getElementById("jsonUrlInput").value.trim();
       if (!url) return;
-      try {
-        await fetchFromUrl(url);
-        startPolling(url);
-      } catch (e) {
-        document.getElementById("statusLine").textContent = tr("syncError", e.message);
-      }
+      await fetchFromUrl(url);
+      startPolling(url);
     });
 
     tickTimer = setInterval(() => { if (latestData) renderBoard(latestData); }, 5000);
     latestData = getSampleData();
     renderBoard(latestData);
-    fetchFromUrl(LIVE_JSON_URL)
-      .then(() => startPolling(LIVE_JSON_URL))
-      .catch((e) => { document.getElementById("statusLine").textContent = tr("unreachable", e.message); });
+    fetchFromUrl(LIVE_JSON_URL).then(() => startPolling(LIVE_JSON_URL)).catch((e) => {
+      document.getElementById("statusLine").textContent = `Live feed unreachable (${e.message})`;
+    });
 
-    // --- Page Switcher ---
     function setActivePage(pageName) {
       const isExp = pageName === "exp";
       document.getElementById("grindPageView")?.classList.toggle("active", !isExp);
@@ -1046,72 +424,15 @@
     }
     document.getElementById("grindTabBtn")?.addEventListener("click", () => setActivePage("grind"));
     document.getElementById("expTabBtn")?.addEventListener("click", () => setActivePage("exp"));
-    try {
-      if (localStorage.getItem("grindboard_active_page") === "exp") setActivePage("exp");
-    } catch (_) {}
+    try { if (localStorage.getItem("grindboard_active_page") === "exp") setActivePage("exp"); } catch (_) {}
 
-    // --- OS Detection & Per-OS HUD Nudge ---
-    function detectClientOs() {
-      const p = String(navigator.userAgentData?.platform || "").toLowerCase();
-      if (p.includes("mac")) return "mac";
-      if (p.includes("win")) return "windows";
-      const ua = String(navigator.userAgent || "");
-      if (/macintosh|mac os x/i.test(ua)) return "mac";
-      if (/windows/i.test(ua)) return "windows";
-      return "other";
-    }
-
-    const detectedOs = detectClientOs();
-    const osBadge = document.getElementById("xpOsBadge");
-    if (osBadge) osBadge.textContent = `OS: ${detectedOs === "mac" ? "macOS" : detectedOs === "windows" ? "Windows" : "Other"}`;
-
-    function getDefaultOsNudge(os) {
-      return os === "mac" ? -24 : 0;
-    }
-
-    function syncNudgeInputFromOs(forceDefault = false) {
-      const input = document.getElementById("xpHudNudge");
-      if (!input) return 0;
-      if (!forceDefault) {
-        try {
-          const saved = localStorage.getItem(`xp_nudge_${detectedOs}`);
-          if (saved !== null && saved !== "") {
-            input.value = String(Number(saved) || 0);
-            return Number(input.value) || 0;
-          }
-        } catch (_) {}
-      }
-      const def = getDefaultOsNudge(detectedOs);
-      input.value = String(def);
-      return def;
-    }
-
-    syncNudgeInputFromOs(false);
-    document.getElementById("xpHudNudge")?.addEventListener("change", (e) => {
-      const val = Number(e.target.value || 0);
-      try { localStorage.setItem(`xp_nudge_${detectedOs}`, String(val)); } catch (_) {}
-    });
-    document.getElementById("xpResetOsNudgeBtn")?.addEventListener("click", () => {
-      try { localStorage.removeItem(`xp_nudge_${detectedOs}`); } catch (_) {}
-      const def = syncNudgeInputFromOs(true);
-      xpLog(`Reset ${detectedOs} HUD nudge to default (${def}px).`);
-    });
-
-    // --- EXP Tracker ---
     const xpVideo = document.createElement("video");
-    xpVideo.autoplay = true;
-    xpVideo.muted = true;
-    xpVideo.playsInline = true;
+    xpVideo.autoplay = true; xpVideo.muted = true; xpVideo.playsInline = true;
     const xpFrameCanvas = document.createElement("canvas");
     const xpFrameCtx = xpFrameCanvas.getContext("2d", { willReadFrequently: true });
-
     let xpStream = null, xpWorker = null, xpTimer = null;
     let xpPaused = false, xpBusy = false, xpHudVerified = false, xpBadStreak = 0;
-
-    let xpSession = {
-      ign: null, level: null, lastExp: null, lastPct: null,
-      activeSec: 0, lastTickAt: null, lastChangeAt: null, samples: [],
-    };
+    let xpSession = { ign: null, level: null, lastExp: null, lastPct: null, activeSec: 0, lastTickAt: null, lastChangeAt: null, samples: [] };
 
     function xpLog(msg) {
       const box = document.getElementById("xpLogBox");
@@ -1120,14 +441,12 @@
       line.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
       box.prepend(line);
     }
-
     function setXpStatus(text, cls = "") {
       const badge = document.getElementById("xpStatusBadge");
       if (!badge) return;
       badge.textContent = text;
       badge.className = `xp-badge ${cls}`.trim();
     }
-
     async function ensureXpWorker() {
       if (xpWorker) return xpWorker;
       setXpStatus("Loading OCR...", "paused");
@@ -1136,22 +455,17 @@
       return xpWorker;
     }
 
-    function prepXpCrop(srcX, srcY, srcW, srcH, targetCanvas, scale = 3) {
+    function prepXpCrop(srcX, srcY, srcW, srcH, targetCanvas) {
+      const scale = srcW > 600 ? 1.5 : 2.5;
       targetCanvas.width = Math.max(1, Math.round(srcW * scale));
       targetCanvas.height = Math.max(1, Math.round(srcH * scale));
       const ctx = targetCanvas.getContext("2d", { willReadFrequently: true });
       ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(
-        xpFrameCanvas,
-        Math.max(0, Math.round(srcX)), Math.max(0, Math.round(srcY)),
-        Math.max(1, Math.round(srcW)), Math.max(1, Math.round(srcH)),
-        0, 0, targetCanvas.width, targetCanvas.height
-      );
+      ctx.drawImage(xpFrameCanvas, Math.max(0, Math.round(srcX)), Math.max(0, Math.round(srcY)), Math.max(1, Math.round(srcW)), Math.max(1, Math.round(srcH)), 0, 0, targetCanvas.width, targetCanvas.height);
       const img = ctx.getImageData(0, 0, targetCanvas.width, targetCanvas.height);
       const d = img.data;
       for (let i = 0; i < d.length; i += 4) {
-        const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-        const v = lum > 145 ? 255 : 0;
+        const v = (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) > 145 ? 255 : 0;
         d[i] = d[i + 1] = d[i + 2] = v;
       }
       ctx.putImageData(img, 0, 0);
@@ -1163,32 +477,25 @@
       const pct = pctMatch ? parseFloat(pctMatch[1]) : null;
       const cleaned = String(rawText || "").replace(/(\d{1,3}(?:\.\d{1,2})?)\s*%/g, " ");
       const nums = cleaned.match(/\d[\d,\s]{2,}/g);
-      if (!nums) return { exp: null, pct };
-      const best = nums
-        .map((s) => parseInt(s.replace(/[^\d]/g, ""), 10))
-        .filter((n) => Number.isFinite(n) && n > 0)
-        .sort((a, b) => b - a)[0] ?? null;
+      const best = nums ? nums.map((s) => parseInt(s.replace(/[^\d]/g, ""), 10)).filter((n) => Number.isFinite(n) && n > 0).sort((a, b) => b - a)[0] ?? null : null;
       return { exp: best, pct };
     }
 
     function detectHudBar(videoEl) {
       const W = videoEl.videoWidth, H = videoEl.videoHeight;
-      if (!W || !H || W < 640 || H < 360) return { ok: false, reason: `size ${W}x${H}` };
-      xpFrameCanvas.width = W;
-      xpFrameCanvas.height = H;
+      if (!W || !H || W < MIN_WIDTH || H < MIN_HEIGHT) return { ok: false, reason: `need ${MIN_WIDTH}x${MIN_HEIGHT}+, got ${W}x${H}` };
+      xpFrameCanvas.width = W; xpFrameCanvas.height = H;
       xpFrameCtx.drawImage(videoEl, 0, 0, W, H);
 
-      const searchTop = Math.max(0, Math.round(H * 0.55));
+      const searchTop = Math.round(H * 0.72);
       const searchHeight = H - searchTop;
       const strip = xpFrameCtx.getImageData(0, searchTop, W, searchHeight).data;
-      const bandH = Math.max(18, Math.round(H * 0.045));
+      const bandH = Math.max(20, Math.round(H * 0.048));
       const stepY = Math.max(4, Math.round(H * 0.008));
+      let best = { score: 0, found: false, barY: H - bandH, barH: bandH, darkRatio: 1, goldRatio: 0, maxLum: 0, W, H };
 
-      let best = { score: 0, found: false, barY: searchTop, barH: bandH, darkRatio: 1, goldRatio: 0, maxLum: 0, W, H };
-      const xStart = Math.round(W * 0.15);
-      const xEnd = Math.round(W * 0.85);
+      const xStart = Math.round(W * 0.15), xEnd = Math.round(W * 0.85);
       const xStep = Math.max(2, Math.round((xEnd - xStart) / 160));
-
       for (let relY = 0; relY + bandH <= searchHeight; relY += stepY) {
         let redPx = 0, bluePx = 0, goldPx = 0, darkPx = 0, sampled = 0, maxLum = 0;
         for (let y = relY; y < relY + bandH; y += 3) {
@@ -1205,30 +512,13 @@
           }
         }
         if (!sampled) continue;
-        const darkRatio = darkPx / sampled;
-        const goldRatio = goldPx / sampled;
-        const landmarkScore = (redPx + bluePx) / sampled + goldRatio * 4;
-        if (landmarkScore > best.score) {
-          best = { score: landmarkScore, found: true, barY: searchTop + relY, barH: bandH, darkRatio, goldRatio, maxLum, W, H };
-        } else if (!best.found && maxLum > best.maxLum) {
-          best.maxLum = maxLum;
-        }
+        const darkRatio = darkPx / sampled, goldRatio = goldPx / sampled;
+        const score = (redPx + bluePx) / sampled + goldRatio * 4;
+        if (score > best.score) best = { score, found: true, barY: searchTop + relY, barH: bandH, darkRatio, goldRatio, maxLum, W, H };
+        else if (!best.found && maxLum > best.maxLum) best.maxLum = maxLum;
       }
-
       best.ok = best.found && best.score > 0.015 && best.darkRatio < 0.98;
       return best;
-    }
-
-    function resetXpSession(reason = "EXP session reset.") {
-      xpSession = { ign: null, level: null, lastExp: null, lastPct: null, activeSec: 0, lastTickAt: null, lastChangeAt: null, samples: [] };
-      document.getElementById("xpCharVal").textContent = "—";
-      document.getElementById("xpHrVal").textContent = "0";
-      document.getElementById("xpMinVal").textContent = "0 / min";
-      document.getElementById("xpPctHrVal").textContent = "0.00%";
-      document.getElementById("xpPctVal").textContent = "Current: —";
-      document.getElementById("xpEtaVal").textContent = "—";
-      document.getElementById("xpActiveVal").textContent = "Active: 0m 0s";
-      xpLog(reason);
     }
 
     function renderXpMetrics() {
@@ -1237,42 +527,33 @@
       const rollingExp = xpSession.samples.reduce((acc, s) => acc + s.delta, 0);
       const windowSec = Math.max(1, Math.min(xpSession.activeSec, 10 * 60));
       const xpPerHr = xpSession.activeSec >= 15 ? Math.round((rollingExp / windowSec) * 3600) : 0;
-      const xpPerMin = Math.round(xpPerHr / 60);
-
       document.getElementById("xpCharVal").textContent = xpSession.level ? `LV. ${xpSession.level}` : "—";
       document.getElementById("xpJobVal").textContent = xpSession.ign || "Detecting IGN...";
       document.getElementById("xpHrVal").textContent = xpPerHr.toLocaleString();
-      document.getElementById("xpMinVal").textContent = `${xpPerMin.toLocaleString()} / min`;
+      document.getElementById("xpMinVal").textContent = `${Math.round(xpPerHr / 60).toLocaleString()} / min`;
       document.getElementById("xpPctVal").textContent = xpSession.lastPct != null ? `Current: ${xpSession.lastPct.toFixed(2)}%` : "Current: —";
       if (xpSession.lastPct != null && xpSession.activeSec >= 15) {
         document.getElementById("xpPctHrVal").textContent = `${(xpSession.lastPct / (xpSession.activeSec / 3600)).toFixed(2)}%`;
-      }
-      if (xpSession.lastPct != null && xpPerHr > 0 && xpSession.lastExp != null && xpSession.lastPct > 0 && xpSession.lastPct < 100) {
-        const estTotal = xpSession.lastExp / (xpSession.lastPct / 100);
-        const mins = Math.round((Math.max(0, estTotal - xpSession.lastExp) / xpPerHr) * 60);
-        document.getElementById("xpEtaVal").textContent = mins >= 60 ? `${(mins / 60).toFixed(1)}h` : `${mins}m`;
       }
       const sec = Math.floor(xpSession.activeSec);
       document.getElementById("xpActiveVal").textContent = `Active: ${Math.floor(sec / 60)}m ${sec % 60}s`;
     }
 
     async function scanXpFrame(forceStart = false) {
-      if (!xpStream || xpBusy || xpVideo.readyState < 2) return;
-      if (xpPaused && !forceStart) return;
+      if (!xpStream || xpBusy || xpVideo.readyState < 2 || (xpPaused && !forceStart)) return;
       xpBusy = true;
       try {
         const nudge = Number(document.getElementById("xpHudNudge")?.value || 0);
         const forceTrack = Boolean(document.getElementById("xpForceTrack")?.checked);
         const hudCheck = detectHudBar(xpVideo);
-
         if (!hudCheck.ok && !forceTrack) {
           xpBadStreak++;
           const diag = hudCheck.darkRatio !== undefined
             ? ` (${hudCheck.W}x${hudCheck.H}, y=${hudCheck.barY}, dark=${(hudCheck.darkRatio * 100).toFixed(1)}%, gold=${(hudCheck.goldRatio * 100).toFixed(2)}%, maxLum=${hudCheck.maxLum.toFixed(0)})`
             : ` (${hudCheck.reason})`;
           if (!xpHudVerified) {
-            setXpStatus("Wrong Window", "paused");
-            xpLog(`[${BUILD_VERSION}] Blocked: shared window does not match MapleStory Classic HUD${diag}.`);
+            setXpStatus("Blocked", "paused");
+            xpLog(`[${BUILD_VERSION}] Blocked${diag}.`);
           } else if (xpBadStreak >= 2) {
             xpPaused = true;
             document.getElementById("xpPauseBtn").textContent = "Resume";
@@ -1287,17 +568,12 @@
         const baseY = hudCheck.found ? hudCheck.barY : Math.round(H * 0.92);
         const barY = Math.min(Math.max(0, H - barH), Math.max(0, baseY + nudge));
 
-        const lvCanvas = prepXpCrop(W * 0.20, barY, W * 0.08, barH, document.getElementById("xpCropLv"), 3);
-        const ignCanvas = prepXpCrop(W * 0.275, barY, W * 0.09, barH, document.getElementById("xpCropIgn"), 3);
-        const expCanvas = prepXpCrop(W * 0.555, barY, W * 0.125, barH, document.getElementById("xpCropExp"), 3);
+        const lvCanvas = prepXpCrop(W * 0.20, barY, W * 0.08, barH, document.getElementById("xpCropLv"));
+        const ignCanvas = prepXpCrop(W * 0.275, barY, W * 0.09, barH, document.getElementById("xpCropIgn"));
+        const expCanvas = prepXpCrop(W * 0.555, barY, W * 0.125, barH, document.getElementById("xpCropExp"));
 
         const worker = await ensureXpWorker();
-        const [lvRes, ignRes, expRes] = await Promise.all([
-          worker.recognize(lvCanvas),
-          worker.recognize(ignCanvas),
-          worker.recognize(expCanvas),
-        ]);
-
+        const [lvRes, ignRes, expRes] = await Promise.all([worker.recognize(lvCanvas), worker.recognize(ignCanvas), worker.recognize(expCanvas)]);
         const parsedLv = (lvRes.data.text || "").match(/\b(\d{1,3})\b/) ? parseInt((lvRes.data.text || "").match(/\b(\d{1,3})\b/)[1], 10) : null;
         const parsedIgn = (ignRes.data.text || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 16) || null;
         const { exp, pct } = parseXpReadout(expRes.data.text || "");
@@ -1305,42 +581,32 @@
         if (!xpHudVerified) {
           if (!parsedLv && exp == null && pct == null && !forceTrack) {
             setXpStatus("HUD Not Found", "paused");
-            xpLog(`[${BUILD_VERSION}] Blocked: could not read LV. or EXP. Adjust HUD Bottom Nudge, enable Force Track, or click Scan Now.`);
+            xpLog(`[${BUILD_VERSION}] Could not read LV./EXP at 1280×720+; enable Force Track or adjust nudge.`);
             return;
           }
-          xpHudVerified = true;
-          xpPaused = false;
+          xpHudVerified = true; xpPaused = false;
           document.getElementById("xpPauseBtn").disabled = false;
-          document.getElementById("xpPauseBtn").textContent = "Pause";
           restartXpLoop();
-          xpLog(`[${BUILD_VERSION}] MapleStory Classic HUD verified — EXP tracking started.`);
+          xpLog(`[${BUILD_VERSION}] Tracking started (${W}x${H}).`);
         }
 
         if (parsedIgn && xpSession.ign && parsedIgn.toLowerCase() !== xpSession.ign.toLowerCase()) {
-          resetXpSession(`Character switch (${xpSession.ign} -> ${parsedIgn}). Reset session.`);
+          xpSession = { ign: parsedIgn, level: parsedLv, lastExp: exp, lastPct: pct, activeSec: 0, lastTickAt: Date.now(), lastChangeAt: Date.now(), samples: [] };
+          xpLog(`Character switch detected (${parsedIgn}). Session reset.`);
         }
         if (parsedIgn) xpSession.ign = parsedIgn;
-
         if (parsedLv && xpSession.level && parsedLv !== xpSession.level) {
-          xpLog(`Level up detected (LV. ${xpSession.level} -> LV. ${parsedLv}). Baseline reset.`);
-          xpSession.level = parsedLv;
-          xpSession.lastExp = exp;
-          xpSession.lastPct = pct;
-          xpSession.samples = [];
-          renderXpMetrics();
-          return;
+          xpSession.level = parsedLv; xpSession.lastExp = exp; xpSession.lastPct = pct; xpSession.samples = [];
+          xpLog(`Level up to LV. ${parsedLv}; baseline reset.`);
+          renderXpMetrics(); return;
         }
         if (parsedLv) xpSession.level = parsedLv;
         if (pct != null) xpSession.lastPct = pct;
 
         const now = Date.now();
-        const afkMs = Number(document.getElementById("xpAfkSec")?.value || 180) * 1000;
-
         if (exp != null) {
           if (xpSession.lastExp == null) {
-            xpSession.lastExp = exp;
-            xpSession.lastTickAt = now;
-            xpSession.lastChangeAt = now;
+            xpSession.lastExp = exp; xpSession.lastTickAt = now; xpSession.lastChangeAt = now;
             setXpStatus("Tracking", "live");
             xpLog(`Baseline EXP: ${exp.toLocaleString()}`);
           } else {
@@ -1348,16 +614,14 @@
             const dtSec = xpSession.lastTickAt ? (now - xpSession.lastTickAt) / 1000 : 0;
             xpSession.lastTickAt = now;
             if (delta > 0 && delta < 5_000_000) {
-              xpSession.lastExp = exp;
-              xpSession.lastChangeAt = now;
+              xpSession.lastExp = exp; xpSession.lastChangeAt = now;
               xpSession.samples.push({ t: now, delta });
               if (dtSec > 0 && dtSec < 120) xpSession.activeSec += dtSec;
               setXpStatus("Tracking", "live");
             } else if (delta === 0) {
+              const afkMs = Number(document.getElementById("xpAfkSec")?.value || 180) * 1000;
               if (xpSession.lastChangeAt && (now - xpSession.lastChangeAt) > afkMs) setXpStatus("AFK Paused", "paused");
               else if (dtSec > 0 && dtSec < 120) xpSession.activeSec += dtSec;
-            } else {
-              xpLog(`Ignored OCR outlier (${xpSession.lastExp} -> ${exp})`);
             }
           }
         }
@@ -1377,37 +641,26 @@
 
     document.getElementById("xpShareBtn")?.addEventListener("click", async () => {
       try {
-        xpHudVerified = false;
-        xpBadStreak = 0;
+        xpHudVerified = false; xpBadStreak = 0;
         if (xpTimer) clearInterval(xpTimer);
-        xpLog(`[${BUILD_VERSION}] Requesting Chrome window share (${detectedOs}).`);
+        xpLog(`[${BUILD_VERSION}] Requesting ${browserName} screen/window share...`);
         xpStream = await navigator.mediaDevices.getDisplayMedia({
-          video: { displaySurface: "window", frameRate: { ideal: 5, max: 10 } },
+          video: { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 5, max: 10 } },
           audio: false,
           surfaceSwitching: "include",
         });
         const track = xpStream.getVideoTracks()[0];
-        const surface = track?.getSettings()?.displaySurface || "unknown";
-        if (surface !== "window") {
-          track?.stop();
-          xpStream = null;
-          setXpStatus("Window Required", "paused");
-          xpLog(`Rejected "${surface}" share — select the MapleStory Classic window in Chrome.`);
-          return;
-        }
         xpVideo.srcObject = xpStream;
         xpPaused = false;
         document.getElementById("xpScanNowBtn").disabled = false;
         document.getElementById("xpPauseBtn").disabled = true;
-        setXpStatus("Verifying HUD...", "paused");
+        setXpStatus("Verifying...", "paused");
         xpVideo.onloadedmetadata = () => setTimeout(() => scanXpFrame(true), 800);
         track.addEventListener("ended", () => {
-          clearInterval(xpTimer);
-          xpHudVerified = false;
-          xpStream = null;
+          clearInterval(xpTimer); xpHudVerified = false; xpStream = null;
           document.getElementById("xpPauseBtn").disabled = true;
           document.getElementById("xpScanNowBtn").disabled = true;
-          setXpStatus("Window Required");
+          setXpStatus("1280×720+ Required");
           xpLog("Screen share stopped.");
         });
       } catch (err) {
@@ -1421,8 +674,10 @@
       document.getElementById("xpPauseBtn").textContent = xpPaused ? "Resume" : "Pause";
       setXpStatus(xpPaused ? "Paused" : "Tracking", xpPaused ? "paused" : "live");
     });
-
-    document.getElementById("xpResetBtn")?.addEventListener("click", () => resetXpSession("EXP session reset."));
+    document.getElementById("xpResetBtn")?.addEventListener("click", () => {
+      xpSession = { ign: null, level: null, lastExp: null, lastPct: null, activeSec: 0, lastTickAt: null, lastChangeAt: null, samples: [] };
+      renderXpMetrics(); xpLog("EXP session reset.");
+    });
     document.getElementById("xpScanNowBtn")?.addEventListener("click", () => scanXpFrame(true));
     document.getElementById("xpScanSec")?.addEventListener("change", () => { if (xpHudVerified) restartXpLoop(); });
   </script>
