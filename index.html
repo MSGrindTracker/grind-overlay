@@ -87,6 +87,11 @@
       filter: brightness(1.12);
     }
 
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
     button.primary {
       background: var(--gold);
       color: #14161a;
@@ -97,6 +102,26 @@
       width: 260px;
       max-width: 100%;
       color: #e2e6ef;
+    }
+
+    .nav-tabs {
+      display: inline-flex;
+      gap: 6px;
+      margin-right: 4px;
+    }
+
+    .nav-tab.active {
+      background: var(--gold);
+      color: #14161a;
+      border-color: var(--gold);
+    }
+
+    .page-view {
+      display: none;
+    }
+
+    .page-view.active {
+      display: block;
     }
 
     .summary-bar {
@@ -342,10 +367,7 @@
       background: #28231f;
     }
 
-    .row:last-child {
-      margin-bottom: 0;
-    }
-
+    .row:last-child,
     .queue-row:last-child {
       margin-bottom: 0;
     }
@@ -373,26 +395,6 @@
 
     body.compact {
       padding: 8px;
-    }
-
-    .nav-tabs {
-      display: inline-flex;
-      gap: 6px;
-      margin-right: 4px;
-    }
-
-    .nav-tab.active {
-      background: var(--gold);
-      color: #14161a;
-      border-color: var(--gold);
-    }
-
-    .page-view {
-      display: none;
-    }
-
-    .page-view.active {
-      display: block;
     }
 
     .xp-toolbar {
@@ -556,12 +558,14 @@
         <button id="xpResetBtn" class="xp-btn-danger" type="button">Reset Session</button>
         <button id="xpScanNowBtn" type="button" disabled>Scan Now</button>
         <span id="xpStatusBadge" class="xp-badge">Window Required</span>
+        <span id="xpOsBadge" class="xp-badge">OS: Detecting...</span>
       </div>
 
       <div class="section xp-controls-inline">
         <label>Scan Every (s): <input id="xpScanSec" type="number" min="3" max="60" value="10" /></label>
         <label>AFK Auto-Pause (s): <input id="xpAfkSec" type="number" min="30" max="900" value="180" /></label>
-        <label>HUD Bottom Nudge (px): <input id="xpHudNudge" type="number" min="-80" max="80" value="0" /></label>
+        <label>HUD Bottom Nudge (px): <input id="xpHudNudge" type="number" min="-120" max="120" value="0" /></label>
+        <button id="xpResetOsNudgeBtn" type="button">Reset OS Default</button>
       </div>
 
       <div class="xp-grid">
@@ -643,24 +647,17 @@
         extractRegionCode(entry?.display_name) ||
         (explicitRegion && explicitRegion !== "-" ? explicitRegion : null);
 
-      if (!regionCode || isGuest) {
-        return baseIgn;
-      }
+      if (!regionCode || isGuest) return baseIgn;
 
       const formattedTag = `| ${regionCode} |`;
-      if (baseIgn.toLowerCase().includes(formattedTag.toLowerCase())) {
-        return baseIgn;
-      }
+      if (baseIgn.toLowerCase().includes(formattedTag.toLowerCase())) return baseIgn;
 
       const strippedBase = baseIgn.replace(REGION_TAG_RE, "").trim() || baseIgn;
       return `${strippedBase} ${formattedTag}`;
     }
 
     function getSampleData() {
-      return {
-        active_grinders: {},
-        waitlist_queue: [],
-      };
+      return { active_grinders: {}, waitlist_queue: [] };
     }
 
     const I18N = {
@@ -773,11 +770,7 @@
       const queueArr = Array.isArray(data && data.waitlist_queue) ? data.waitlist_queue : [];
       const nowSec = Math.floor(Date.now() / 1000);
 
-      const entries = Object.entries(grindersObj).map(([uid, info]) => ({
-        uid,
-        ...(info || {}),
-      }));
-
+      const entries = Object.entries(grindersObj).map(([uid, info]) => ({ uid, ...(info || {}) }));
       entries.sort((a, b) => {
         const mapCmp = String(a.map || "Unknown").localeCompare(String(b.map || "Unknown"));
         if (mapCmp !== 0) return mapCmp;
@@ -789,9 +782,7 @@
 
       const distinctMaps = [...new Set(entries.map((e) => e.map || "Unknown"))];
       const mapColorMap = new Map();
-      distinctMaps.forEach((m, idx) => {
-        mapColorMap.set(m, MAP_COLORS[idx % MAP_COLORS.length]);
-      });
+      distinctMaps.forEach((m, idx) => mapColorMap.set(m, MAP_COLORS[idx % MAP_COLORS.length]));
 
       const grouped = new Map();
       for (const item of entries) {
@@ -816,46 +807,32 @@
               ? `${escapeHtml(tr("holdPrefix"))}${escapeHtml(d.hold_owner_name || "Owner")}`
               : ((d.is_guest || String(d.uid).startsWith("guest_")) ? escapeHtml(tr("guestLabel")) : "");
             const subParts = [jobText, holdOrGuestText].filter(Boolean);
-            const subTag = subParts.length
-              ? `<span class="subtag" style="width: 100%;">${subParts.join(" • ")}</span>`
-              : "";
+            const subTag = subParts.length ? `<span class="subtag" style="width: 100%;">${subParts.join(" • ")}</span>` : "";
 
             let timerHtml = "";
             if (d.hold_awaiting_swap) {
               timerHtml = `<span class="timer swap">${escapeHtml(tr("awaitingSwap"))}</span>`;
             } else if (endSec > 0) {
               const remMins = Math.max(0, Math.round(remSec / 60));
-              const label = tr("minsLeft", remMins, isWarn);
-              timerHtml = `<span class="timer ${isWarn ? "warn" : ""}">${escapeHtml(label)}</span>`;
+              timerHtml = `<span class="timer ${isWarn ? "warn" : ""}">${escapeHtml(tr("minsLeft", remMins, isWarn))}</span>`;
             } else {
-              const elapsed = formatElapsed(d.start_ts, nowSec);
-              timerHtml = `<span class="timer muted">${escapeHtml(tr("noTimer", elapsed))}</span>`;
+              timerHtml = `<span class="timer muted">${escapeHtml(tr("noTimer", formatElapsed(d.start_ts, nowSec)))}</span>`;
             }
 
             const chRaw = String(d.channel || "1");
-            const chLabel = currentLang === "ko"
-              ? `${escapeHtml(chRaw)}채널`
-              : `Ch ${escapeHtml(chRaw)}`;
+            const chLabel = currentLang === "ko" ? `${escapeHtml(chRaw)}채널` : `Ch ${escapeHtml(chRaw)}`;
             const CH_PILL_COLORS = [
-              ["#1f3a52", "#5dade2"],
-              ["#3b284d", "#c39bd3"],
-              ["#1b4332", "#52b788"],
-              ["#4a3219", "#f5b041"],
-              ["#4e1f2a", "#ec7063"],
-              ["#183e46", "#48c9b0"],
+              ["#1f3a52", "#5dade2"], ["#3b284d", "#c39bd3"], ["#1b4332", "#52b788"],
+              ["#4a3219", "#f5b041"], ["#4e1f2a", "#ec7063"], ["#183e46", "#48c9b0"],
             ];
-            const mapChannels = Array.from(new Set(
-              list.map((x) => String(x.channel || "1"))
-            )).sort((a, b) => {
-              const aNum = /^\d+$/.test(a);
-              const bNum = /^\d+$/.test(b);
+            const mapChannels = Array.from(new Set(list.map((x) => String(x.channel || "1")))).sort((a, b) => {
+              const aNum = /^\d+$/.test(a), bNum = /^\d+$/.test(b);
               if (aNum && bNum) return Number(a) - Number(b);
               if (aNum) return -1;
               if (bNum) return 1;
               return a.localeCompare(b);
             });
-            const chSlot = Math.max(0, mapChannels.indexOf(chRaw));
-            const [chBg, chFg] = CH_PILL_COLORS[chSlot % CH_PILL_COLORS.length];
+            const [chBg, chFg] = CH_PILL_COLORS[Math.max(0, mapChannels.indexOf(chRaw)) % CH_PILL_COLORS.length];
 
             return `
               <div class="row ${isWarn ? "warn" : ""}" style="border-left-color: ${accent};">
@@ -880,91 +857,45 @@
         }
       }
 
-      let queueHtml = "";
       function splitQueuePrefLines(entry) {
-        if (!entry || typeof entry !== "object") {
-          return [tr("anyOpenSpot")];
-        }
-        const ptype = entry.pref_type;
-        if (ptype === "any") {
-          return [tr("anyOpenSpot")];
-        }
-        if (ptype === "combo" && Array.isArray(entry.rules)) {
+        if (!entry || typeof entry !== "object") return [tr("anyOpenSpot")];
+        if (entry.pref_type === "any") return [tr("anyOpenSpot")];
+        if (entry.pref_type === "combo" && Array.isArray(entry.rules)) {
           const lines = [];
           for (const r of entry.rules) {
             if (!r || typeof r !== "object") continue;
             if (r.type === "map_platforms") {
-              const m = r.map || "Unknown";
               const plats = Array.isArray(r.platforms) ? r.platforms : [];
-              if (plats.length) {
-                for (const p of plats) lines.push(`${m} — ${p} (Any Ch)`);
-              } else {
-                lines.push(`${m} (Any Spot)`);
-              }
+              if (plats.length) plats.forEach((p) => lines.push(`${r.map || "Unknown"} — ${p} (Any Ch)`));
+              else lines.push(`${r.map || "Unknown"} (Any Spot)`);
             } else if (r.type === "map" && Array.isArray(r.maps)) {
-              for (const m of r.maps) lines.push(`${m} (Any Spot)`);
+              r.maps.forEach((m) => lines.push(`${m} (Any Spot)`));
             } else if (r.type === "spot" && Array.isArray(r.spots)) {
-              for (const s of r.spots) {
-                lines.push(`${s.map} — Ch ${s.channel} (${s.platform})`);
-              }
+              r.spots.forEach((s) => lines.push(`${s.map} — Ch ${s.channel} (${s.platform})`));
             }
           }
           if (lines.length) return lines;
         }
-        if (ptype === "map") {
-          const maps = Array.isArray(entry.maps) && entry.maps.length
-            ? entry.maps
-            : (entry.map ? [entry.map] : []);
-          if (maps.length) return maps.map((m) => `${m} (Any Spot)`);
-        }
-        if (ptype === "map_platform") {
-          const m = entry.map || "Unknown";
-          const plats = Array.isArray(entry.platforms) && entry.platforms.length
-            ? entry.platforms
-            : (entry.platform ? [entry.platform] : []);
-          if (plats.length) return plats.map((p) => `${m} — ${p} (Any Ch)`);
-        }
-        if (ptype === "spot") {
-          const spots = Array.isArray(entry.spots) && entry.spots.length
-            ? entry.spots
-            : (entry.map && entry.channel != null && entry.platform
-                ? [{ map: entry.map, channel: entry.channel, platform: entry.platform }]
-                : []);
-          if (spots.length) {
-            return spots.map((s) => `${s.map} — Ch ${s.channel} (${s.platform})`);
-          }
-        }
         const rawPref = String(entry.label || "Any Open Spot").trim();
-        if (!rawPref || rawPref === "Any Open Spot") {
-          return [tr("anyOpenSpot")];
-        }
-        if (rawPref.includes(" • ")) {
-          return rawPref.split(" • ").map((part) => part.trim()).filter(Boolean);
-        }
-        if (rawPref.includes(" or ")) {
-          return rawPref.split(" or ").map((part) => part.trim()).filter(Boolean);
-        }
+        if (!rawPref || rawPref === "Any Open Spot") return [tr("anyOpenSpot")];
+        if (rawPref.includes(" • ")) return rawPref.split(" • ").map((p) => p.trim()).filter(Boolean);
         return [rawPref];
       }
 
+      let queueHtml = "";
       if (queueArr.length === 0) {
         queueHtml = `<div class="empty">${escapeHtml(tr("queueEmpty"))}</div>`;
       } else {
         queueHtml = queueArr.map((entry, idx) => {
-          const queueDisplay = entry && (entry.name || entry.ign)
-            ? formatGrinderIgnWithRegion(entry)
-            : "Player";
-          const prefLines = splitQueuePrefLines(entry);
-          const prefLinesHtml = prefLines
-            .map((lineText) => `<div class="q-pref-line">${escapeHtml(lineText)}</div>`)
-            .join("");
+          const queueDisplay = entry && (entry.name || entry.ign) ? formatGrinderIgnWithRegion(entry) : "Player";
+          const prefLinesHtml = splitQueuePrefLines(entry).map((t) => `<div class="q-pref-line">${escapeHtml(t)}</div>`).join("");
           return `
-          <div class="queue-row">
-            <span class="q-rank">#${idx + 1}</span>
-            <span class="q-name">${escapeHtml(queueDisplay)}</span>
-            <div class="q-pref">${prefLinesHtml}</div>
-          </div>
-        `;
+            <div class="queue-row">
+              <span class="q-rank">#${idx + 1}</span>
+              <span class="q-name">${escapeHtml(queueDisplay)}</span>
+              <div class="q-pref">${prefLinesHtml}</div>
+            </div>
+          `;
         }).join("");
       }
 
@@ -996,78 +927,45 @@
         pipWin.document.head.appendChild(pipStyle);
       }
       pipStyle.textContent = styleEl.textContent;
-      pipWin.document.body.style.background = "#16181d";
-      pipWin.document.body.style.color = "#ffffff";
-      pipWin.document.body.style.padding = "10px";
-      pipWin.document.body.style.margin = "0";
-      pipWin.document.body.style.fontFamily = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif';
+      pipWin.document.body.style.cssText = "background:#16181d;color:#fff;padding:10px;margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Inter,sans-serif;";
     }
 
     function renderBoard(data) {
       const html = buildBoardHtml(data);
       const mainContainer = document.getElementById("boardContent");
-      if (mainContainer) {
-        mainContainer.innerHTML = html;
-      }
+      if (mainContainer) mainContainer.innerHTML = html;
       if (activePipWin && !activePipWin.closed) {
         syncPipStyles(activePipWin);
         const pipContainer = activePipWin.document.getElementById("pipBoardContent");
-        if (pipContainer) {
-          pipContainer.innerHTML = html;
-        }
+        if (pipContainer) pipContainer.innerHTML = html;
       }
     }
 
     function withCacheBust(rawUrl) {
-      const sep = rawUrl.includes("?") ? "&" : "?";
-      return `${rawUrl}${sep}_t=${Date.now()}`;
+      return `${rawUrl}${rawUrl.includes("?") ? "&" : "?"}_t=${Date.now()}`;
     }
 
     async function fetchFromUrl(url) {
-      const res = await fetch(withCacheBust(url), {
-        cache: "no-store",
-        headers: { "Cache-Control": "no-cache" },
-      });
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`);
-      }
+      const res = await fetch(withCacheBust(url), { cache: "no-store", headers: { "Cache-Control": "no-cache" } });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();
       const record = json && json.record && typeof json.record === "object" ? json.record : json;
       const params = new URLSearchParams(window.location.search);
       const guildId = (params.get("guild") || "").trim();
-      const guildScoped =
-        guildId &&
-        record &&
-        typeof record.guilds === "object" &&
-        record.guilds &&
-        record.guilds[guildId] &&
-        typeof record.guilds[guildId] === "object"
-          ? record.guilds[guildId]
-          : null;
+      const guildScoped = guildId && record?.guilds?.[guildId] && typeof record.guilds[guildId] === "object" ? record.guilds[guildId] : null;
       const sourceObj = guildScoped || record || {};
-      const rawLang = String(
-        (guildScoped && guildScoped.language) ||
-        (record && record.language) ||
-        "en"
-      ).toLowerCase();
-      currentLang = rawLang === "ko" ? "ko" : "en";
-      applyStaticTranslations(currentLang);
-      latestData = {
-        active_grinders: sourceObj.active_grinders || {},
-        waitlist_queue: sourceObj.waitlist_queue || [],
-      };
+      const rawLang = String(guildScoped?.language || record?.language || "en").toLowerCase();
+      applyStaticTranslations(rawLang === "ko" ? "ko" : "en");
+      latestData = { active_grinders: sourceObj.active_grinders || {}, waitlist_queue: sourceObj.waitlist_queue || [] };
       renderBoard(latestData);
       const nowTime = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-      const guildLabel = guildId ? ` (Guild ${guildId})` : "";
-      const syncedPrefix = currentLang === "ko" ? "실시간 동기화됨" : "Live synced";
-      document.getElementById("statusLine").textContent = `${syncedPrefix}${guildLabel} • ${nowTime}`;
+      document.getElementById("statusLine").textContent = `${currentLang === "ko" ? "실시간 동기화됨" : "Live synced"}${guildId ? ` (Guild ${guildId})` : ""} • ${nowTime}`;
     }
 
     function startPolling(url) {
       if (syncTimer) clearInterval(syncTimer);
       syncTimer = setInterval(() => {
-        if (document.hidden) return;
-        fetchFromUrl(url).catch(() => {});
+        if (!document.hidden) fetchFromUrl(url).catch(() => {});
       }, POLL_INTERVAL_MS);
     }
 
@@ -1077,19 +975,13 @@
         renderBoard(latestData || getSampleData());
         return;
       }
-
       if ("documentPictureInPicture" in window && window.documentPictureInPicture.requestWindow) {
-        const pipWin = await window.documentPictureInPicture.requestWindow({
-          width: 560,
-          height: 620,
-        });
+        const pipWin = await window.documentPictureInPicture.requestWindow({ width: 560, height: 620 });
         activePipWin = pipWin;
         syncPipStyles(pipWin);
         pipWin.document.body.innerHTML = `<div id="pipBoardContent"></div>`;
         renderBoard(latestData || getSampleData());
-        pipWin.addEventListener("pagehide", () => {
-          activePipWin = null;
-        }, { once: true });
+        pipWin.addEventListener("pagehide", () => { activePipWin = null; }, { once: true });
       } else {
         const popup = window.open("", "GrindBotOverlayPopup", "width=560,height=620,resizable=yes,scrollbars=yes");
         if (popup) {
@@ -1101,84 +993,98 @@
       }
     }
 
-    document.getElementById("popOutBtn").addEventListener("click", async () => {
-      try {
-        await openPipWindow();
-      } catch (err) {
-        document.getElementById("statusLine").textContent = tr("popoutBlocked", err.message);
-      }
-    });
-
-    document.getElementById("compactBtn").addEventListener("click", () => {
-      document.body.classList.toggle("compact");
-    });
-
+    document.getElementById("popOutBtn").addEventListener("click", () => openPipWindow().catch((e) => {
+      document.getElementById("statusLine").textContent = tr("popoutBlocked", e.message);
+    }));
+    document.getElementById("compactBtn").addEventListener("click", () => document.body.classList.toggle("compact"));
     document.getElementById("demoBtn").addEventListener("click", () => {
-      if (syncTimer) {
-        clearInterval(syncTimer);
-        syncTimer = null;
-      }
+      if (syncTimer) clearInterval(syncTimer);
+      syncTimer = null;
       latestData = getSampleData();
       renderBoard(latestData);
       document.getElementById("statusLine").textContent = tr("showingDemo");
     });
-
     document.getElementById("connectBtn").addEventListener("click", async () => {
       const url = document.getElementById("jsonUrlInput").value.trim();
       if (!url) return;
       try {
         await fetchFromUrl(url);
         startPolling(url);
-      } catch (err) {
-        document.getElementById("statusLine").textContent = tr("syncError", err.message);
+      } catch (e) {
+        document.getElementById("statusLine").textContent = tr("syncError", e.message);
       }
     });
 
-    tickTimer = setInterval(() => {
-      if (latestData) {
-        renderBoard(latestData);
-      }
-    }, 5000);
-
+    tickTimer = setInterval(() => { if (latestData) renderBoard(latestData); }, 5000);
+    latestData = getSampleData();
+    renderBoard(latestData);
     fetchFromUrl(LIVE_JSON_URL)
-      .then(() => {
-        startPolling(LIVE_JSON_URL);
-      })
-      .catch((err) => {
-        latestData = getSampleData();
-        renderBoard(latestData);
-        document.getElementById("statusLine").textContent = tr("unreachable", err.message);
-      });
+      .then(() => startPolling(LIVE_JSON_URL))
+      .catch((e) => { document.getElementById("statusLine").textContent = tr("unreachable", e.message); });
 
-    // --- Page Switcher (Grind Tracker <-> EXP Tracker) ---
+    // --- Page Switcher ---
     function setActivePage(pageName) {
       const isExp = pageName === "exp";
       document.getElementById("grindPageView")?.classList.toggle("active", !isExp);
       document.getElementById("expPageView")?.classList.toggle("active", isExp);
-      const gBtn = document.getElementById("grindTabBtn");
-      const eBtn = document.getElementById("expTabBtn");
-      if (gBtn) {
-        gBtn.classList.toggle("active", !isExp);
-        gBtn.setAttribute("aria-selected", String(!isExp));
-      }
-      if (eBtn) {
-        eBtn.classList.toggle("active", isExp);
-        eBtn.setAttribute("aria-selected", String(isExp));
-      }
-      try {
-        localStorage.setItem("grindboard_active_page", isExp ? "exp" : "grind");
-      } catch (_) {}
+      document.getElementById("grindTabBtn")?.classList.toggle("active", !isExp);
+      document.getElementById("expTabBtn")?.classList.toggle("active", isExp);
+      try { localStorage.setItem("grindboard_active_page", isExp ? "exp" : "grind"); } catch (_) {}
     }
-
     document.getElementById("grindTabBtn")?.addEventListener("click", () => setActivePage("grind"));
     document.getElementById("expTabBtn")?.addEventListener("click", () => setActivePage("exp"));
-
     try {
-      const savedPage = localStorage.getItem("grindboard_active_page");
-      if (savedPage === "exp") setActivePage("exp");
+      if (localStorage.getItem("grindboard_active_page") === "exp") setActivePage("exp");
     } catch (_) {}
 
-    // --- EXP Tracker (Chrome Window Share + HUD Gate + Level/Character Guards) ---
+    // --- OS Detection & Per-OS HUD Nudge ---
+    function detectClientOs() {
+      const p = String(navigator.userAgentData?.platform || "").toLowerCase();
+      if (p.includes("mac")) return "mac";
+      if (p.includes("win")) return "windows";
+      const ua = String(navigator.userAgent || "");
+      if (/macintosh|mac os x/i.test(ua)) return "mac";
+      if (/windows/i.test(ua)) return "windows";
+      return "other";
+    }
+
+    const detectedOs = detectClientOs();
+    const osBadge = document.getElementById("xpOsBadge");
+    if (osBadge) osBadge.textContent = `OS: ${detectedOs === "mac" ? "macOS" : detectedOs === "windows" ? "Windows" : "Other"}`;
+
+    function getDefaultOsNudge(os) {
+      return os === "mac" ? -24 : 0;
+    }
+
+    function syncNudgeInputFromOs(forceDefault = false) {
+      const input = document.getElementById("xpHudNudge");
+      if (!input) return 0;
+      if (!forceDefault) {
+        try {
+          const saved = localStorage.getItem(`xp_nudge_${detectedOs}`);
+          if (saved !== null && saved !== "") {
+            input.value = String(Number(saved) || 0);
+            return Number(input.value) || 0;
+          }
+        } catch (_) {}
+      }
+      const def = getDefaultOsNudge(detectedOs);
+      input.value = String(def);
+      return def;
+    }
+
+    syncNudgeInputFromOs(false);
+    document.getElementById("xpHudNudge")?.addEventListener("change", (e) => {
+      const val = Number(e.target.value || 0);
+      try { localStorage.setItem(`xp_nudge_${detectedOs}`, String(val)); } catch (_) {}
+    });
+    document.getElementById("xpResetOsNudgeBtn")?.addEventListener("click", () => {
+      try { localStorage.removeItem(`xp_nudge_${detectedOs}`); } catch (_) {}
+      const def = syncNudgeInputFromOs(true);
+      xpLog(`Reset ${detectedOs} HUD nudge to default (${def}px).`);
+    });
+
+    // --- EXP Tracker ---
     const xpVideo = document.createElement("video");
     xpVideo.autoplay = true;
     xpVideo.muted = true;
@@ -1186,23 +1092,12 @@
     const xpFrameCanvas = document.createElement("canvas");
     const xpFrameCtx = xpFrameCanvas.getContext("2d", { willReadFrequently: true });
 
-    let xpStream = null;
-    let xpWorker = null;
-    let xpTimer = null;
-    let xpPaused = false;
-    let xpBusy = false;
-    let xpHudVerified = false;
-    let xpBadStreak = 0;
+    let xpStream = null, xpWorker = null, xpTimer = null;
+    let xpPaused = false, xpBusy = false, xpHudVerified = false, xpBadStreak = 0;
 
     let xpSession = {
-      ign: null,
-      level: null,
-      lastExp: null,
-      lastPct: null,
-      activeSec: 0,
-      lastTickAt: null,
-      lastChangeAt: null,
-      samples: [],
+      ign: null, level: null, lastExp: null, lastPct: null,
+      activeSec: 0, lastTickAt: null, lastChangeAt: null, samples: [],
     };
 
     function xpLog(msg) {
@@ -1235,14 +1130,9 @@
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(
         xpFrameCanvas,
-        Math.max(0, Math.round(srcX)),
-        Math.max(0, Math.round(srcY)),
-        Math.max(1, Math.round(srcW)),
-        Math.max(1, Math.round(srcH)),
-        0,
-        0,
-        targetCanvas.width,
-        targetCanvas.height
+        Math.max(0, Math.round(srcX)), Math.max(0, Math.round(srcY)),
+        Math.max(1, Math.round(srcW)), Math.max(1, Math.round(srcH)),
+        0, 0, targetCanvas.width, targetCanvas.height
       );
       const img = ctx.getImageData(0, 0, targetCanvas.width, targetCanvas.height);
       const d = img.data;
@@ -1269,43 +1159,32 @@
     }
 
     function looksLikeMapleStoryHud(videoEl, nudgePx = 0) {
-      const W = videoEl.videoWidth;
-      const H = videoEl.videoHeight;
-      if (!W || !H || W < 640 || H < 360) return false;
+      const W = videoEl.videoWidth, H = videoEl.videoHeight;
+      if (!W || !H || W < 640 || H < 360) return { ok: false, reason: `size ${W}x${H}` };
       xpFrameCanvas.width = W;
       xpFrameCanvas.height = H;
       xpFrameCtx.drawImage(videoEl, 0, 0, W, H);
 
       const barH = Math.max(24, Math.round(H * 0.052));
-      const barY = Math.max(0, H - barH - Math.round(H * 0.008) + nudgePx);
+      const barY = Math.min(Math.max(0, H - barH), Math.max(0, H - barH - Math.round(H * 0.008) + nudgePx));
       const expX = Math.max(0, Math.round(W * 0.555));
       const expW = Math.min(W - expX, Math.max(20, Math.round(W * 0.125)));
-      if (expW <= 0 || barH <= 0) return false;
-
       const data = xpFrameCtx.getImageData(expX, barY, expW, barH).data;
-      let darkPx = 0;
-      let goldPx = 0;
+
+      let darkPx = 0, goldPx = 0;
       const totalPx = data.length / 4;
       for (let i = 0; i < data.length; i += 4) {
         const r = data[i], g = data[i + 1], b = data[i + 2];
-        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-        if (lum < 55) darkPx++;
+        if (0.299 * r + 0.587 * g + 0.114 * b < 55) darkPx++;
         if (r > 175 && g > 145 && b < 95) goldPx++;
       }
-      return (darkPx / totalPx) > 0.25 && (goldPx / totalPx) > 0.015;
+      const darkRatio = darkPx / totalPx;
+      const goldRatio = goldPx / totalPx;
+      return { ok: darkRatio > 0.25 && goldRatio > 0.015, darkRatio, goldRatio, W, H, barY };
     }
 
     function resetXpSession(reason = "EXP session reset.") {
-      xpSession = {
-        ign: null,
-        level: null,
-        lastExp: null,
-        lastPct: null,
-        activeSec: 0,
-        lastTickAt: null,
-        lastChangeAt: null,
-        samples: [],
-      };
+      xpSession = { ign: null, level: null, lastExp: null, lastPct: null, activeSec: 0, lastTickAt: null, lastChangeAt: null, samples: [] };
       document.getElementById("xpCharVal").textContent = "—";
       document.getElementById("xpHrVal").textContent = "0";
       document.getElementById("xpMinVal").textContent = "0 / min";
@@ -1329,19 +1208,14 @@
       document.getElementById("xpHrVal").textContent = xpPerHr.toLocaleString();
       document.getElementById("xpMinVal").textContent = `${xpPerMin.toLocaleString()} / min`;
       document.getElementById("xpPctVal").textContent = xpSession.lastPct != null ? `Current: ${xpSession.lastPct.toFixed(2)}%` : "Current: —";
-
       if (xpSession.lastPct != null && xpSession.activeSec >= 15) {
-        const pctPerHr = xpSession.lastPct / (xpSession.activeSec / 3600);
-        document.getElementById("xpPctHrVal").textContent = `${pctPerHr.toFixed(2)}%`;
+        document.getElementById("xpPctHrVal").textContent = `${(xpSession.lastPct / (xpSession.activeSec / 3600)).toFixed(2)}%`;
       }
-
       if (xpSession.lastPct != null && xpPerHr > 0 && xpSession.lastExp != null && xpSession.lastPct > 0 && xpSession.lastPct < 100) {
         const estTotal = xpSession.lastExp / (xpSession.lastPct / 100);
-        const remExp = Math.max(0, estTotal - xpSession.lastExp);
-        const mins = Math.round((remExp / xpPerHr) * 60);
+        const mins = Math.round((Math.max(0, estTotal - xpSession.lastExp) / xpPerHr) * 60);
         document.getElementById("xpEtaVal").textContent = mins >= 60 ? `${(mins / 60).toFixed(1)}h` : `${mins}m`;
       }
-
       const sec = Math.floor(xpSession.activeSec);
       document.getElementById("xpActiveVal").textContent = `Active: ${Math.floor(sec / 60)}m ${sec % 60}s`;
     }
@@ -1352,11 +1226,15 @@
       xpBusy = true;
       try {
         const nudge = Number(document.getElementById("xpHudNudge")?.value || 0);
-        if (!looksLikeMapleStoryHud(xpVideo, nudge)) {
+        const hudCheck = looksLikeMapleStoryHud(xpVideo, nudge);
+        if (!hudCheck.ok) {
           xpBadStreak++;
+          const diag = hudCheck.darkRatio !== undefined
+            ? ` (${hudCheck.W}x${hudCheck.H}, y=${hudCheck.barY}, dark=${(hudCheck.darkRatio * 100).toFixed(1)}%, gold=${(hudCheck.goldRatio * 100).toFixed(2)}%)`
+            : ` (${hudCheck.reason})`;
           if (!xpHudVerified) {
             setXpStatus("Wrong Window", "paused");
-            xpLog("Blocked: shared window does not match MapleStory Classic HUD.");
+            xpLog(`Blocked: shared window does not match MapleStory Classic HUD${diag}.`);
           } else if (xpBadStreak >= 2) {
             xpPaused = true;
             document.getElementById("xpPauseBtn").textContent = "Resume";
@@ -1366,10 +1244,9 @@
         }
         xpBadStreak = 0;
 
-        const W = xpVideo.videoWidth;
-        const H = xpVideo.videoHeight;
+        const W = xpVideo.videoWidth, H = xpVideo.videoHeight;
         const barH = Math.round(H * 0.052);
-        const barY = Math.max(0, H - barH - Math.round(H * 0.008) + nudge);
+        const barY = hudCheck.barY;
 
         const lvCanvas = prepXpCrop(W * 0.20, barY, W * 0.08, barH, document.getElementById("xpCropLv"), 3);
         const ignCanvas = prepXpCrop(W * 0.275, barY, W * 0.09, barH, document.getElementById("xpCropIgn"), 3);
@@ -1382,8 +1259,7 @@
           worker.recognize(expCanvas),
         ]);
 
-        const lvMatch = (lvRes.data.text || "").match(/\b(\d{1,3})\b/);
-        const parsedLv = lvMatch ? parseInt(lvMatch[1], 10) : null;
+        const parsedLv = (lvRes.data.text || "").match(/\b(\d{1,3})\b/) ? parseInt((lvRes.data.text || "").match(/\b(\d{1,3})\b/)[1], 10) : null;
         const parsedIgn = (ignRes.data.text || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 16) || null;
         const { exp, pct } = parseXpReadout(expRes.data.text || "");
 
@@ -1439,11 +1315,8 @@
               if (dtSec > 0 && dtSec < 120) xpSession.activeSec += dtSec;
               setXpStatus("Tracking", "live");
             } else if (delta === 0) {
-              if (xpSession.lastChangeAt && (now - xpSession.lastChangeAt) > afkMs) {
-                setXpStatus("AFK Paused", "paused");
-              } else if (dtSec > 0 && dtSec < 120) {
-                xpSession.activeSec += dtSec;
-              }
+              if (xpSession.lastChangeAt && (now - xpSession.lastChangeAt) > afkMs) setXpStatus("AFK Paused", "paused");
+              else if (dtSec > 0 && dtSec < 120) xpSession.activeSec += dtSec;
             } else {
               xpLog(`Ignored OCR outlier (${xpSession.lastExp} -> ${exp})`);
             }
