@@ -205,9 +205,17 @@
     }
 
     .ch {
-      font-size: 13px;
-      color: #d6dce8;
-      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 11px;
+      min-width: 72px;
+      border-radius: 7px;
+      background: var(--ch-bg, #1f3a52);
+      color: var(--ch-fg, #5dade2);
+      border: 1px solid var(--ch-fg, #5dade2);
+      font-size: 12px;
+      font-weight: 700;
       white-space: nowrap;
     }
 
@@ -616,9 +624,30 @@
               timerHtml = `<span class="timer muted">${escapeHtml(tr("noTimer", elapsed))}</span>`;
             }
 
+            const chRaw = String(d.channel || "1");
             const chLabel = currentLang === "ko"
-              ? `${escapeHtml(d.channel || "1")}채널`
-              : `Ch ${escapeHtml(d.channel || "1")}`;
+              ? `${escapeHtml(chRaw)}채널`
+              : `Ch ${escapeHtml(chRaw)}`;
+            const CH_PILL_COLORS = [
+              ["#1f3a52", "#5dade2"],
+              ["#3b284d", "#c39bd3"],
+              ["#1b4332", "#52b788"],
+              ["#4a3219", "#f5b041"],
+              ["#4e1f2a", "#ec7063"],
+              ["#183e46", "#48c9b0"],
+            ];
+            const mapChannels = Array.from(new Set(
+              list.map((x) => String(x.channel || "1"))
+            )).sort((a, b) => {
+              const aNum = /^\d+$/.test(a);
+              const bNum = /^\d+$/.test(b);
+              if (aNum && bNum) return Number(a) - Number(b);
+              if (aNum) return -1;
+              if (bNum) return 1;
+              return a.localeCompare(b);
+            });
+            const chSlot = Math.max(0, mapChannels.indexOf(chRaw));
+            const [chBg, chFg] = CH_PILL_COLORS[chSlot % CH_PILL_COLORS.length];
 
             return `
               <div class="row ${isWarn ? "warn" : ""}" style="border-left-color: ${accent};">
@@ -627,7 +656,7 @@
                   ${lvlText ? `<span class="lvl">${lvlText}</span>` : ""}
                   ${subTag}
                 </div>
-                <div class="ch">${chLabel}</div>
+                <div class="ch" style="--ch-bg:${chBg};--ch-fg:${chFg};">${chLabel}</div>
                 <div class="plat-badge">${escapeHtml(d.platform || "Any")}</div>
                 <div>${timerHtml}</div>
               </div>
