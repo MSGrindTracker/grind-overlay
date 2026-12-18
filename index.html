@@ -1167,8 +1167,8 @@
 
       const barH = Math.max(24, Math.round(H * 0.052));
       const barY = Math.min(Math.max(0, H - barH), Math.max(0, H - barH - Math.round(H * 0.008) + nudgePx));
-      const expX = Math.max(0, Math.round(W * 0.555));
-      const expW = Math.min(W - expX, Math.max(20, Math.round(W * 0.125)));
+      const expX = Math.max(0, Math.round(W * 0.50));
+      const expW = Math.min(W - expX, Math.max(40, Math.round(W * 0.22)));
       const data = xpFrameCtx.getImageData(expX, barY, expW, barH).data;
 
       let darkPx = 0, goldPx = 0;
@@ -1176,11 +1176,11 @@
       for (let i = 0; i < data.length; i += 4) {
         const r = data[i], g = data[i + 1], b = data[i + 2];
         if (0.299 * r + 0.587 * g + 0.114 * b < 55) darkPx++;
-        if (r > 175 && g > 145 && b < 95) goldPx++;
+        if (r > 130 && g > 110 && b < 110) goldPx++;
       }
       const darkRatio = darkPx / totalPx;
       const goldRatio = goldPx / totalPx;
-      return { ok: darkRatio > 0.25 && goldRatio > 0.015, darkRatio, goldRatio, W, H, barY };
+      return { ok: darkRatio > 0.15 && goldRatio > 0.003, darkRatio, goldRatio, W, H, barY };
     }
 
     function resetXpSession(reason = "EXP session reset.") {
