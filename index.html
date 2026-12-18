@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>GrindBot Live Board - Pop-Out</title>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
@@ -1165,28 +1164,30 @@
       xpFrameCanvas.height = H;
       xpFrameCtx.drawImage(videoEl, 0, 0, W, H);
 
-      const searchTop = Math.max(0, Math.round(H * 0.76));
+      const searchTop = Math.max(0, Math.round(H * 0.55));
       const searchHeight = H - searchTop;
       const strip = xpFrameCtx.getImageData(0, searchTop, W, searchHeight).data;
       const bandH = Math.max(18, Math.round(H * 0.045));
       const stepY = Math.max(4, Math.round(H * 0.008));
 
-      let best = { score: -1, barY: searchTop, barH: bandH, darkRatio: 0, goldRatio: 0, W, H };
-      const xStart = Math.round(W * 0.25);
-      const xEnd = Math.round(W * 0.75);
-      const xStep = Math.max(2, Math.round((xEnd - xStart) / 140));
+      let best = { score: 0, found: false, barY: searchTop, barH: bandH, darkRatio: 1, goldRatio: 0, maxLum: 0, W, H };
+      const xStart = Math.round(W * 0.15);
+      const xEnd = Math.round(W * 0.85);
+      const xStep = Math.max(2, Math.round((xEnd - xStart) / 160));
 
       for (let relY = 0; relY + bandH <= searchHeight; relY += stepY) {
-        let redPx = 0, bluePx = 0, goldPx = 0, darkPx = 0, sampled = 0;
+        let redPx = 0, bluePx = 0, goldPx = 0, darkPx = 0, sampled = 0, maxLum = 0;
         for (let y = relY; y < relY + bandH; y += 3) {
           for (let x = xStart; x < xEnd; x += xStep) {
             const idx = (y * W + x) * 4;
             const r = strip[idx], g = strip[idx + 1], b = strip[idx + 2];
+            const lum = 0.299 * r + 0.587 * g + 0.114 * b;
             sampled++;
-            if (0.299 * r + 0.587 * g + 0.114 * b < 55) darkPx++;
-            if (r > 165 && g < 85 && b < 85) redPx++;
-            if (b > 165 && r < 110 && g < 165) bluePx++;
-            if (r > 130 && g > 110 && b < 115) goldPx++;
+            if (lum > maxLum) maxLum = lum;
+            if (lum < 55) darkPx++;
+            if (r > 140 && g < 105 && b < 105) redPx++;
+            if (b > 140 && r < 125 && g < 175) bluePx++;
+            if (r > 120 && g > 100 && b < 125) goldPx++;
           }
         }
         if (!sampled) continue;
@@ -1194,11 +1195,13 @@
         const goldRatio = goldPx / sampled;
         const landmarkScore = (redPx + bluePx) / sampled + goldRatio * 4;
         if (landmarkScore > best.score) {
-          best = { score: landmarkScore, barY: searchTop + relY, barH: bandH, darkRatio, goldRatio, W, H };
+          best = { score: landmarkScore, found: true, barY: searchTop + relY, barH: bandH, darkRatio, goldRatio, maxLum, W, H };
+        } else if (!best.found && maxLum > best.maxLum) {
+          best.maxLum = maxLum;
         }
       }
 
-      best.ok = best.score > 0.03 && best.darkRatio > 0.12;
+      best.ok = best.found && best.score > 0.015 && best.darkRatio < 0.98;
       return best;
     }
 
