@@ -791,7 +791,7 @@
   </div>
 
   <script>
-    const BUILD_VERSION = "v2026.12.19-split-v55-lv-fix";
+    const BUILD_VERSION = "v2026.12.19-split-v56-vision-primary";
     const MIN_WIDTH = 1280;
     const MIN_HEIGHT = 720;
     const LIVE_JSON_URL = "https://ms-grind-bot-default-rtdb.firebaseio.com/grind_overlay.json";
@@ -2584,7 +2584,7 @@
           const m2 = (lvRetry.data.text || "").match(/(\d{1,3})/);
           if (m2) parsedLv = parseInt(m2[1], 10);
         }
-        const parsedIgn = rawIgn.replace(/[^A-Za-z0-9]/g, "").slice(0, 16) || null;
+        const parsedIgn = visionSucceeded ? (vIgn || xpSession.ign) : (rawIgn.replace(/[^A-Za-z0-9]/g, "").slice(0, 16) || null);
         const yellowNow = measureYellowBarEnergy(W, H, barY, barH);
         const barMoved = xpPrevYellowEnergy == null
           ? true
@@ -2594,32 +2594,56 @@
 
         let { candidates, pct, pctFromG, pctFromTail } = extractExpCandidatesFromText(rawExp, rawPct);
         const visionEndpoint = "https://l59q0v9z4k.apps.bot-hosting.cloud/ocr-exp";
+        let visionSucceeded = false;
+        let vLv = null;
+        let vIgn = null;
+        let vExp = null;
+        let vPct = null;
+
         if (visionEndpoint) {
           try {
-            const lvDataUrl = extractRawExpStripDataUrl(W * 0.288, barY + barH * 0.36, W * 0.032, barH * 0.50);
+            // Send a wider bottom-HUD crop so Gemini can read LV, IGN, EXP, and PCT directly
+            const hudCropX = Math.max(0, Math.round(W * 0.275));
+            const hudCropW = Math.min(W - hudCropX, Math.round(W * 0.36));
+            const hudCropY = Math.max(0, Math.round(barY + barH * 0.12));
+            const hudCropH = Math.max(24, Math.round(barH * 0.88));
+            const hudDataUrl = extractRawExpStripDataUrl(hudCropX, hudCropY, hudCropW, hudCropH);
+            const lvDataUrl = extractRawExpStripDataUrl(W * 0.285, barY + barH * 0.30, W * 0.038, barH * 0.58);
             const expDataUrl = extractRawExpStripDataUrl(expX, expY, expW, expH);
+
             const vRes = await fetch(visionEndpoint, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
-                image: expDataUrl,
+                image: hudDataUrl,
+                hudImage: hudDataUrl,
+                expImage: expDataUrl,
                 levelImage: lvDataUrl,
-                hint: "MapleStory Classic HUD EXP bar and optional orange LV box. Return JSON: {exp: number|null, pct: number|null, level: number|null}",
+                hint: "MapleStory Classic bottom HUD. Read all visible fields accurately and return JSON: {level: number|null, ign: string|null, exp: number|null, pct: number|null}. Never return 0 for level; use null if unreadable.",
               }),
             });
             if (!vRes.ok) throw new Error(`Vision HTTP ${vRes.status}`);
             const payload = await vRes.json();
-            const vExp = Number.isFinite(Number(payload?.exp)) ? Math.round(Number(payload.exp)) : null;
-            const vPct = Number.isFinite(Number(payload?.pct)) ? Number(payload.pct) : null;
-            const vLvRaw = Number(payload?.level);
-            const vLv = Number.isFinite(vLvRaw) && vLvRaw > 0 && vLvRaw <= 250 ? Math.round(vLvRaw) : null;
-            if (vExp != null) candidates = [vExp, ...candidates.filter((c) => c !== vExp)];
-            if (vPct != null) pct = vPct;
-            if (vLv != null) parsedLv = vLv;
-            else if (parsedLv === 28) parsedLv = null; // drop common Tesseract misread on 3440x1440 HUD
-            xpLog(`[${BUILD_VERSION}] VISION PROXY -> LV=${vLv ?? "null"} | EXP=${vExp ?? "null"} | PCT=${vPct ?? "null"}`);
+
+            const rawLvNum = Number(payload?.level);
+            vLv = Number.isFinite(rawLvNum) && rawLvNum > 0 && rawLvNum <= 250 ? Math.round(rawLvNum) : null;
+            const rawIgnStr = typeof payload?.ign === "string" ? payload.ign.replace(/[^A-Za-z0-9]/g, "").slice(0, 16) : "";
+            vIgn = rawIgnStr || null;
+            const rawExpNum = Number(payload?.exp);
+            vExp = Number.isFinite(rawExpNum) && rawExpNum > 0 ? Math.round(rawExpNum) : null;
+            const rawPctNum = Number(payload?.pct);
+            vPct = Number.isFinite(rawPctNum) && rawPctNum >= 0 && rawPctNum <= 100 ? rawPctNum : null;
+
+            visionSucceeded = (vLv != null || vExp != null || vPct != null || vIgn != null);
+            if (visionSucceeded) {
+              parsedLv = vLv;
+              if (vIgn) xpSession.ign = vIgn;
+              if (vPct != null) pct = vPct;
+              if (vExp != null) candidates = [vExp];
+            }
+            xpLog(`[${BUILD_VERSION}] VISION PRIMARY -> LV=${vLv ?? "null"} | IGN=${vIgn ?? "null"} | EXP=${vExp ?? "null"} | PCT=${vPct ?? "null"}`);
           } catch (vErr) {
-            xpLog(`[${BUILD_VERSION}] Vision proxy fallback: ${vErr.message || vErr}`);
+            xpLog(`[${BUILD_VERSION}] Vision proxy failed (using local fallback): ${vErr.message || vErr}`);
           }
         }
         if (pctFromG != null && pctFromTail != null && Math.abs(pctFromG - pctFromTail) >= 0.05) {
@@ -2627,27 +2651,29 @@
         }
 
         let allCandidates = [...candidates];
-        if (allCandidates.length === 0) {
-          const altCanvas = prepXpCrop(expRect.expX, expRect.expY, expRect.expW * 0.65, expRect.expH, document.createElement("canvas"), 6);
-          await worker.setParameters({
-            tessedit_pageseg_mode: Tesseract.PSM.SINGLE_WORD,
-            tessedit_char_whitelist: "0123456789,",
-          });
-          const altRes = await worker.recognize(altCanvas);
-          const altParsed = extractExpCandidatesFromText((altRes.data.text || "").trim(), rawPct);
-          for (const c of altParsed.candidates) {
-            if (!allCandidates.includes(c)) allCandidates.push(c);
+        if (!visionSucceeded) {
+          if (allCandidates.length === 0) {
+            const altCanvas = prepXpCrop(expRect.expX, expRect.expY, expRect.expW * 0.65, expRect.expH, document.createElement("canvas"), 6);
+            await worker.setParameters({
+              tessedit_pageseg_mode: Tesseract.PSM.SINGLE_WORD,
+              tessedit_char_whitelist: "0123456789,",
+            });
+            const altRes = await worker.recognize(altCanvas);
+            const altParsed = extractExpCandidatesFromText((altRes.data.text || "").trim(), rawPct);
+            for (const c of altParsed.candidates) {
+              if (!allCandidates.includes(c)) allCandidates.push(c);
+            }
           }
-        }
 
-        // Connected-component glyph matching as an additional candidate (never hardcoded to 6 digits)
-        const { boxes: glyphBoxes, ink: glyphInk, w: glyphW } = extractGlyphBoxesFromMask(expMaskedCanvas);
-        const glyphExp = matchGlyphTemplates(glyphBoxes, glyphInk, glyphW);
-        if (glyphExp != null && !allCandidates.includes(glyphExp)) {
-          allCandidates.push(glyphExp);
-        }
-        if (allCandidates.length && String(allCandidates[0]).length <= 7) {
-          learnGlyphTemplates(rawExp, String(allCandidates[0]), glyphBoxes, glyphInk, glyphW);
+          // Connected-component glyph matching as an additional candidate (never hardcoded to 6 digits)
+          const { boxes: glyphBoxes, ink: glyphInk, w: glyphW } = extractGlyphBoxesFromMask(expMaskedCanvas);
+          const glyphExp = matchGlyphTemplates(glyphBoxes, glyphInk, glyphW);
+          if (glyphExp != null && !allCandidates.includes(glyphExp)) {
+            allCandidates.push(glyphExp);
+          }
+          if (allCandidates.length && String(allCandidates[0]).length <= 7) {
+            learnGlyphTemplates(rawExp, String(allCandidates[0]), glyphBoxes, glyphInk, glyphW);
+          }
         }
 
         const picked = pickBestExpWithConsensus(allCandidates, pct, xpSession.lastExp, barMoved);
@@ -2701,6 +2727,8 @@
           xpSession._pendingLv = 0;
           xpSession._pendingLvCandidate = null;
           xpSession.level = parsedLv;
+        } else if (visionSucceeded && vLv == null) {
+          xpSession.level = null;
         }
         if (pct != null) {
           if (xpSession.startPct == null) xpSession.startPct = pct;
