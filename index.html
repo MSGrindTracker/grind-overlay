@@ -791,7 +791,7 @@
   </div>
 
   <script>
-    const BUILD_VERSION = "v2026.12.18-split-v19";
+    const BUILD_VERSION = "v2026.12.18-split-v21";
     const MIN_WIDTH = 1280;
     const MIN_HEIGHT = 720;
     const LIVE_JSON_URL = "https://ms-grind-bot-default-rtdb.firebaseio.com/grind_overlay.json";
@@ -1814,7 +1814,7 @@
             };
             drawBox(W * 0.292, barY + barH * 0.42, W * 0.021, barH * 0.38, "#f5b041", "LV");
             drawBox(W * 0.315, barY + barH * 0.62, W * 0.056, barH * 0.32, "#3498db", "IGN");
-            drawBox(W * 0.538, barY + barH * 0.34, W * 0.058, barH * 0.32, "#2ecc71", "EXP");
+            drawBox(W * 0.536, barY + barH * 0.34, W * 0.068, barH * 0.32, "#2ecc71", "EXP");
           }
 
           const now = Date.now();
@@ -1869,14 +1869,16 @@
         // IGN: bottom line only ("Ahrex"), nudged down to clear "Bandit" above it
         const ignCanvas = prepXpCrop(W * 0.315, barY + barH * 0.62, W * 0.056, barH * 0.32, document.getElementById("xpCropIgn"), 4);
         // EXP (shifted up & left to clear yellow EXP bar and right border)
-        const expX = W * 0.538;
+        // Slightly wider EXP box so millions-range EXP (e.g. 12,345,678) doesn't clip
+        const expX = W * 0.536;
         const expY = barY + barH * 0.34;
-        const expW = W * 0.058;
+        const expW = W * 0.068;
         const expH = barH * 0.32;
-        const expCanvas = prepXpCrop(expX, expY, expW, expH, document.getElementById("xpCropExp"), 5);
-        // PCT sub-crop from the right half of the green box for cleaner % parsing
+        // Split green box: left 54% = EXP integer, right 46% = [PCT%]
+        const expSplit = 0.54;
+        const expCanvas = prepXpCrop(expX, expY, expW * expSplit, expH, document.getElementById("xpCropExp"), 5);
         const pctCanvas = document.createElement("canvas");
-        prepXpCrop(expX + expW * 0.44, expY, expW * 0.56, expH, pctCanvas, 5);
+        prepXpCrop(expX + expW * expSplit, expY, expW * (1 - expSplit), expH, pctCanvas, 5);
 
         const worker = await ensureXpWorker();
         // Run sequentially so each crop gets its own PSM + character whitelist
@@ -1893,8 +1895,8 @@
         const ignRes = await worker.recognize(ignCanvas);
 
         await worker.setParameters({
-          tessedit_pageseg_mode: Tesseract.PSM.SINGLE_LINE,
-          tessedit_char_whitelist: "0123456789.,%[] ",
+          tessedit_pageseg_mode: Tesseract.PSM.SINGLE_WORD,
+          tessedit_char_whitelist: "0123456789,",
         });
         const expRes = await worker.recognize(expCanvas);
 
@@ -1980,12 +1982,17 @@
             const delta = exp - xpSession.lastExp;
             const dtSec = xpSession.lastTickAt ? (now - xpSession.lastTickAt) / 1000 : 0;
             xpSession.lastTickAt = now;
-            if (delta > 0 && delta < 5_000_000) {
+            const pctMoved = (pct != null && xpSession.lastPct != null) ? (pct - xpSession.lastPct) : null;
+            const smallNoisyJump = delta > 0 && delta < 25 && pctMoved !== null && Math.abs(pctMoved) < 0.001;
+            const hugePctMismatch = pctMoved !== null && pctMoved < -0.5;
+            if (delta > 0 && delta < 5_000_000 && !smallNoisyJump && !hugePctMismatch) {
               xpSession.lastExp = exp;
               xpSession.lastChangeAt = now;
               xpSession.samples.push({ t: now, delta });
               if (dtSec > 0 && dtSec < 120) xpSession.activeSec += dtSec;
               setXpStatus("Tracking", "live");
+            } else if (smallNoisyJump || hugePctMismatch) {
+              xpLog(`Ignored OCR wobble (${xpSession.lastExp} -> ${exp}, pct Δ=${pctMoved != null ? pctMoved.toFixed(2) : "n/a"}%)`);
             } else if (delta === 0) {
               if (xpSession.lastChangeAt && (now - xpSession.lastChangeAt) > afkMs) {
                 setXpStatus("AFK Paused", "paused");
