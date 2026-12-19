@@ -791,7 +791,7 @@
   </div>
 
   <script>
-    const BUILD_VERSION = "v2026.12.18-split-v45-pct-crop-fix";
+    const BUILD_VERSION = "v2026.12.18-split-v46-pct-fix";
     const MIN_WIDTH = 1280;
     const MIN_HEIGHT = 720;
     const LIVE_JSON_URL = "https://ms-grind-bot-default-rtdb.firebaseio.com/grind_overlay.json";
@@ -1992,7 +1992,7 @@
       return { barH, barY, expX, expY, expW, expH, aspect, isUltrawide };
     }
 
-    function buildColorMaskedExpCanvases(srcX, srcY, srcW, srcH, scale = 5) {
+    function buildColorMaskedExpCanvases(srcX, srcY, srcW, srcH, scale = 6) {
       const x = Math.max(0, Math.round(srcX));
       const y = Math.max(0, Math.round(srcY));
       const w = Math.max(1, Math.round(srcW));
@@ -2001,89 +2001,86 @@
       const raw = xpFrameCtx.getImageData(x, y, w, h);
       const d = raw.data;
 
+      // Build white EXP mask (dark ink on white bg for Tesseract)
       const whiteMask = document.createElement("canvas");
       whiteMask.width = w;
       whiteMask.height = h;
       const wCtx = whiteMask.getContext("2d");
       const wImg = wCtx.createImageData(w, h);
 
+      // Build green [PCT%] mask using relative green dominance (handles SDR/HDR/ultrawide scaling)
       const greenMask = document.createElement("canvas");
       greenMask.width = w;
       greenMask.height = h;
       const gCtx = greenMask.getContext("2d");
       const gImg = gCtx.createImageData(w, h);
 
+      const colGreen = new Int32Array(w);
+
       for (let i = 0; i < d.length; i += 4) {
+        const px = i >> 2;
+        const pxX = px % w;
         const r = d[i], g = d[i + 1], b = d[i + 2];
         const maxC = Math.max(r, g, b);
         const minC = Math.min(r, g, b);
         const sat = maxC - minC;
 
-        // Neutral white EXP integer: high brightness, tight saturation so green highlights don't bleed
-        const isWhite = r >= 200 && g >= 200 && b >= 200 && sat <= 20;
+        const isWhite = r >= 195 && g >= 195 && b >= 195 && sat <= 24;
         const wVal = isWhite ? 0 : 255;
         wImg.data[i] = wImg.data[i + 1] = wImg.data[i + 2] = wVal;
         wImg.data[i + 3] = 255;
 
-        // Green-dominant [PCT%] readout: tolerant enough for ultrawide/SDR/HDR anti-aliasing
-        const isGreen = g >= 85 && (g - r) >= 8 && (g - b) >= 8;
+        // Green [22.80%] text: g noticeably above r and b, even at dim/anti-aliased edges
+        const isGreen = g >= 75 && (g - r) >= 6 && (g - b) >= 6;
         const gVal = isGreen ? 0 : 255;
         gImg.data[i] = gImg.data[i + 1] = gImg.data[i + 2] = gVal;
         gImg.data[i + 3] = 255;
+        if (isGreen) colGreen[pxX]++;
       }
 
       wCtx.putImageData(wImg, 0, 0);
       gCtx.putImageData(gImg, 0, 0);
 
+      // Locate the left edge of the green [PCT%] bracket by finding the first sustained green run
+      // after the EXP integer (past 40% of the crop width).
+      let pctStart = Math.round(w * 0.56);
+      for (let cx = Math.round(w * 0.40); cx < w - 8; cx++) {
+        if (colGreen[cx] >= 2 && colGreen[cx + 1] >= 2) {
+          pctStart = Math.max(0, cx - 2);
+          break;
+        }
+      }
+
+      const expEnd = Math.max(12, pctStart - 1);
+      const expTrim = document.createElement("canvas");
+      expTrim.width = expEnd;
+      expTrim.height = h;
+      expTrim.getContext("2d").drawImage(whiteMask, 0, 0, expEnd, h, 0, 0, expEnd, h);
+
+      const pctWidth = Math.max(12, w - pctStart);
+      const pctTrim = document.createElement("canvas");
+      pctTrim.width = pctWidth;
+      pctTrim.height = h;
+      pctTrim.getContext("2d").drawImage(greenMask, pctStart, 0, pctWidth, h, 0, 0, pctWidth, h);
+
       const upscale = (maskCanvas, targetCanvas) => {
-        const pad = 14;
-        const dw = Math.max(1, Math.round(w * scale));
-        const dh = Math.max(1, Math.round(h * scale));
+        const pad = 18;
+        const dw = Math.max(1, Math.round(maskCanvas.width * scale));
+        const dh = Math.max(1, Math.round(maskCanvas.height * scale));
         targetCanvas.width = dw + pad * 2;
         targetCanvas.height = dh + pad * 2;
         const tCtx = targetCanvas.getContext("2d");
         tCtx.fillStyle = "#ffffff";
         tCtx.fillRect(0, 0, targetCanvas.width, targetCanvas.height);
         tCtx.imageSmoothingEnabled = false;
-        tCtx.drawImage(maskCanvas, 0, 0, w, h, pad, pad, dw, dh);
+        tCtx.drawImage(maskCanvas, 0, 0, maskCanvas.width, maskCanvas.height, pad, pad, dw, dh);
         return targetCanvas;
       };
-
-      // Structurally find the first vertical ink gap of the green [PCT%] bracket
-      // and crop the white EXP integer strictly to the LEFT of it so nothing fuses.
-      const gData = gImg.data;
-      let bracketLeftX = w;
-      for (let x = Math.round(w * 0.45); x < w; x++) {
-        let gColHits = 0;
-        for (let y = 0; y < h; y++) {
-          const idx = (y * w + x) * 4;
-          if (gData[idx] === 0) gColHits++; // black ink on white bg in greenMask
-        }
-        if (gColHits >= Math.max(3, Math.round(h * 0.35))) {
-          bracketLeftX = Math.max(10, x - 2);
-          break;
-        }
-      }
-
-      // Slice whiteMask to [0 .. bracketLeftX] so trailing [22.52%] never bleeds into EXP_W
-      const expTrim = document.createElement("canvas");
-      expTrim.width = bracketLeftX;
-      expTrim.height = h;
-      expTrim.getContext("2d").drawImage(whiteMask, 0, 0, bracketLeftX, h, 0, 0, bracketLeftX, h);
-
-      // Slice greenMask with a small left cushion so '[' is never clipped out
-      const pctStart = Math.max(0, Math.min(w - 1, bracketLeftX - 4));
-      const pctWidth = Math.max(1, w - pctStart);
-      const pctTrim = document.createElement("canvas");
-      pctTrim.width = pctWidth;
-      pctTrim.height = h;
-      pctTrim.getContext("2d").drawImage(greenMask, pctStart, 0, pctWidth, h, 0, 0, pctWidth, h);
 
       const expMaskedCanvas = upscale(expTrim, document.getElementById("xpCropExp"));
       const pctMaskedCanvas = upscale(pctTrim, document.createElement("canvas"));
       return { expMaskedCanvas, pctMaskedCanvas };
     }
-
 
     // --- Zero-Script Connected-Component Glyph Engine (Overlay-Native) ---
     // --- Built-in Sprite Sheet Support (Zero-Download, LocalStorage-Backed) ---
@@ -2453,15 +2450,19 @@
 
         await worker.setParameters({
           tessedit_pageseg_mode: Tesseract.PSM.SINGLE_LINE,
-          tessedit_char_whitelist: "0123456789.%[]",
+          tessedit_char_whitelist: "0123456789.",
         });
         let pctRes = await worker.recognize(pctMaskedCanvas);
         if (!(pctRes.data.text || "").replace(/[^0-9.]/g, "")) {
+          // Fallback crop: right 44% of expRect scaled 7x with contrast stretch
+          const pX = expRect.expX + expRect.expW * 0.56;
+          const pW = Math.max(20, expRect.expW * 0.44);
+          const pctFallbackCanvas = prepXpCrop(pX, expRect.expY, pW, expRect.expH, document.createElement("canvas"), 7);
           await worker.setParameters({
-            tessedit_pageseg_mode: Tesseract.PSM.SPARSE_TEXT,
-            tessedit_char_whitelist: "0123456789.%[]",
+            tessedit_pageseg_mode: Tesseract.PSM.SINGLE_LINE,
+            tessedit_char_whitelist: "0123456789.",
           });
-          pctRes = await worker.recognize(pctMaskedCanvas);
+          pctRes = await worker.recognize(pctFallbackCanvas);
         }
 
         const rawLv = (lvRes.data.text || "").trim();
