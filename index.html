@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>GrindBot Live Board - Pop-Out</title>
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style id="overlay-styles">
     :root {
       --bg: #16181d;
@@ -957,7 +956,7 @@
   </div>
 
   <script>
-    const BUILD_VERSION = "v2026.12.19-split-v60-exp-lock";
+    const BUILD_VERSION = "v2026.12.19-split-v61-vision-only";
     const MIN_WIDTH = 1280;
     const MIN_HEIGHT = 720;
     const LIVE_JSON_URL = "https://ms-grind-bot-default-rtdb.firebaseio.com/grind_overlay.json";
@@ -1366,7 +1365,7 @@
 
     // --- Case-Sensitive EXP Tracker Password Gate ---
     const EXP_ACCESS_KEY = "EchoEXP";
-    const EXP_UNLOCK_STORAGE_KEY = "grindbot_exp_unlocked_v60";
+    const EXP_UNLOCK_STORAGE_KEY = "grindbot_exp_unlocked_v61";
     let xpUnlocked = false;
 
     function isExpUnlocked() {
@@ -1513,7 +1512,7 @@
       pipWin.document.body.innerHTML = `
         <div class="pip-shell">
           <div class="pip-topbar" style="flex-wrap:wrap;">
-            <span class="pip-title" style="font-size:11px;overflow:hidden;text-overflow:ellipsis;max-width:170px;">GRINDBOT · v60</span>
+            <span class="pip-title" style="font-size:11px;overflow:hidden;text-overflow:ellipsis;max-width:170px;">GRINDBOT · v61</span>
             <div class="pip-tabs">
               <button id="pipGrindTab" class="pip-tab active" type="button" style="white-space:nowrap;">Grind</button>
               <button id="pipExpTab" class="pip-tab" type="button" style="white-space:nowrap;">EXP</button>
@@ -1771,7 +1770,7 @@
     const xpFrameCtx = xpFrameCanvas.getContext("2d", { willReadFrequently: true });
 
     let xpStream = null;
-    let xpWorker = null;
+
     let xpTimer = null;
     let xpPaused = false;
     let xpBusy = false;
@@ -1805,13 +1804,7 @@
       badge.className = `xp-badge ${cls}`.trim();
     }
 
-    async function ensureXpWorker() {
-      if (xpWorker) return xpWorker;
-      setXpStatus("Loading OCR...", "paused");
-      xpWorker = await Tesseract.createWorker("eng");
-      await xpWorker.setParameters({ tessedit_pageseg_mode: Tesseract.PSM.SINGLE_LINE });
-      return xpWorker;
-    }
+
 
     function prepXpCrop(srcX, srcY, srcW, srcH, targetCanvas, scale = 4) {
       const pad = 12;
@@ -2756,105 +2749,6 @@
         const barH = Math.max(24, Math.round(H * 0.056));
         const barY = Math.max(0, H - barH - Math.round(H * 0.004) + nudge);
 
-        // Level: white digits inside the orange square (wider for 1-3 digit alts)
-        const lvCanvas = prepXpCrop(W * 0.289, barY + barH * 0.38, W * 0.029, barH * 0.46, document.getElementById("xpCropLv"), 6);
-        // IGN: bottom line only, widened for varying alt IGN lengths
-        const ignCanvas = prepXpCrop(W * 0.314, barY + barH * 0.58, W * 0.075, barH * 0.38, document.getElementById("xpCropIgn"), 5);
-        // Color-masked EXP/PCT extraction: white pixels = EXP integer, green pixels = [PCT%]
-        const baseExpRect = getAspectAdjustedExpRect(W, H, nudge);
-        const barBox = findYellowExpBarBox(W, H, barY, barH);
-        const expX = barBox ? Math.max(0, barBox.leftX - Math.round(W * 0.002)) : baseExpRect.expX;
-        const expW = barBox
-          ? Math.max(95, Math.min(W - expX, (barBox.rightX - barBox.leftX) + Math.round(W * 0.025)))
-          : baseExpRect.expW;
-        const expY = barY + barH * 0.27;
-        const expH = barH * 0.35;
-        const expRect = { expX, expY, expW, expH, fallback: !barBox };
-
-        const splitOffset = detectBracketSplitX(expX, expY, expW, expH);
-        const intW = Math.max(20, splitOffset);
-        const pctX = expX + intW;
-        const pctW = Math.max(24, expW - intW);
-
-        // Keep raw un-inverted HUD crops for OCR so pixel-art strokes do not invert/clip
-        const expMaskedCanvas = document.getElementById("xpCropExp");
-        expMaskedCanvas.width = Math.max(1, Math.round(intW * 4));
-        expMaskedCanvas.height = Math.max(1, Math.round(expH * 4));
-        const eCtx = expMaskedCanvas.getContext("2d", { willReadFrequently: true });
-        eCtx.imageSmoothingEnabled = false;
-        eCtx.drawImage(xpFrameCanvas, expX, expY, intW, expH, 0, 0, expMaskedCanvas.width, expMaskedCanvas.height);
-
-        const pctMaskedCanvas = document.createElement("canvas");
-        pctMaskedCanvas.width = Math.max(1, Math.round(pctW * 5));
-        pctMaskedCanvas.height = Math.max(1, Math.round(expH * 5));
-        const pCtx = pctMaskedCanvas.getContext("2d", { willReadFrequently: true });
-        pCtx.imageSmoothingEnabled = false;
-        pCtx.drawImage(xpFrameCanvas, pctX, expY, pctW, expH, 0, 0, pctMaskedCanvas.width, pctMaskedCanvas.height);
-
-        const worker = await ensureXpWorker();
-        await worker.setParameters({
-          tessedit_pageseg_mode: Tesseract.PSM.SINGLE_WORD,
-          tessedit_char_whitelist: "0123456789",
-        });
-        const lvRes = await worker.recognize(lvCanvas);
-
-        await worker.setParameters({
-          tessedit_pageseg_mode: Tesseract.PSM.SINGLE_WORD,
-          tessedit_char_whitelist: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789",
-        });
-        const ignRes = await worker.recognize(ignCanvas);
-
-        await worker.setParameters({
-          tessedit_pageseg_mode: Tesseract.PSM.SINGLE_LINE,
-          tessedit_char_whitelist: "0123456789,",
-        });
-        const expRes = await worker.recognize(expMaskedCanvas);
-
-        await worker.setParameters({
-          tessedit_pageseg_mode: Tesseract.PSM.SINGLE_LINE,
-          tessedit_char_whitelist: "0123456789.",
-        });
-        let pctRes = await worker.recognize(pctMaskedCanvas);
-        const pctDigitsOnly = (pctRes.data.text || "").replace(/[^0-9.]/g, "").trim();
-        if (pctDigitsOnly.length < 2) {
-          // Retry on the right 38% of expRect scaled 8x with contrast stretch
-          const pX = expRect.expX + expRect.expW * 0.62;
-          const pW = Math.max(24, expRect.expW * 0.38);
-          const pctFallbackCanvas = prepXpCrop(pX, expRect.expY, pW, expRect.expH, document.createElement("canvas"), 8);
-          await worker.setParameters({
-            tessedit_pageseg_mode: Tesseract.PSM.SINGLE_LINE,
-            tessedit_char_whitelist: "0123456789.",
-          });
-          const retryRes = await worker.recognize(pctFallbackCanvas);
-          if ((retryRes.data.text || "").replace(/[^0-9.]/g, "").trim().length >= 2) {
-            pctRes = retryRes;
-          }
-        }
-
-        const rawLv = (lvRes.data.text || "").trim();
-        const rawIgn = (ignRes.data.text || "").trim();
-        const rawExp = (expRes.data.text || "").trim();
-        const rawPct = (pctRes.data.text || "").trim();
-        // Keep log focused on Vision results; local OCR runs silently as fallback
-
-        let lvMatch = rawLv.match(/\b(\d{1,3})\b/);
-        let parsedLv = lvMatch ? parseInt(lvMatch[1], 10) : null;
-        if (parsedLv == null) {
-          const lvRaw = document.createElement("canvas");
-          lvRaw.width = Math.max(1, Math.round(W * 0.032 * 6));
-          lvRaw.height = Math.max(1, Math.round(barH * 0.50 * 6));
-          const lrCtx = lvRaw.getContext("2d", { willReadFrequently: true });
-          lrCtx.imageSmoothingEnabled = false;
-          lrCtx.drawImage(xpFrameCanvas, W * 0.288, barY + barH * 0.36, W * 0.032, barH * 0.50, 0, 0, lvRaw.width, lvRaw.height);
-          await worker.setParameters({
-            tessedit_pageseg_mode: Tesseract.PSM.SPARSE_TEXT,
-            tessedit_char_whitelist: "0123456789",
-          });
-          const lvRetry = await worker.recognize(lvRaw);
-          const m2 = (lvRetry.data.text || "").match(/(\d{1,3})/);
-          if (m2) parsedLv = parseInt(m2[1], 10);
-        }
-
         const yellowNow = measureYellowBarEnergy(W, H, barY, barH);
         const barMoved = xpPrevYellowEnergy == null
           ? true
@@ -2862,111 +2756,60 @@
              Math.abs(yellowNow.centroidX - xpPrevYellowEnergy.centroidX) >= 1.2);
         xpPrevYellowEnergy = yellowNow;
 
-        let { candidates, pct, pctFromG, pctFromTail } = extractExpCandidatesFromText(rawExp, rawPct);
-        const visionEndpoint = "https://l59q0v9z4k.apps.bot-hosting.cloud/ocr-exp";
-        let visionSucceeded = false;
-        let vLv = null;
-        let vIgn = null;
-        let vExp = null;
-        let vPct = null;
+        const hudSig = `${yellowNow.yellowPx}:${Math.round(yellowNow.centroidX * 10)}`;
+        const shouldCallVision = forceStart || xpSession.lastExp == null || barMoved || xpSession._lastVisionSig !== hudSig;
 
-        if (visionEndpoint) {
-          try {
-            // Budget-friendly: send a single compact HUD strip (no duplicate crops) and skip if yellow EXP bar is unchanged
-            const hudCropX = Math.max(0, Math.round(W * 0.282));
-            const hudCropW = Math.min(W - hudCropX, Math.round(W * 0.34));
-            const hudCropY = Math.max(0, Math.round(barY + barH * 0.18));
-            const hudCropH = Math.max(24, Math.round(barH * 0.80));
-            const hudSig = `${yellowNow.yellowPx}:${Math.round(yellowNow.centroidX * 10)}`;
-            const shouldCallVision = forceStart || xpSession.lastExp == null || barMoved || xpSession._lastVisionSig !== hudSig;
-            if (!shouldCallVision) {
-              throw new Error("Skipped Vision (HUD unchanged — saving quota)");
+        const now = Date.now();
+        const afkMs = Number(document.getElementById("xpAfkSec")?.value || 180) * 1000;
+
+        if (!shouldCallVision) {
+          if (xpHudVerified && xpSession.lastExp != null) {
+            const dtSec = xpSession.lastTickAt ? (now - xpSession.lastTickAt) / 1000 : 0;
+            xpSession.lastTickAt = now;
+            if (xpSession.lastChangeAt && (now - xpSession.lastChangeAt) > afkMs) {
+              setXpStatus("AFK Paused", "paused");
+            } else if (dtSec > 0 && dtSec < 120) {
+              xpSession.activeSec += dtSec;
             }
-            xpSession._lastVisionSig = hudSig;
-            const hudDataUrl = extractRawExpStripDataUrl(hudCropX, hudCropY, hudCropW, hudCropH);
-
-            const vRes = await fetch(visionEndpoint, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                image: hudDataUrl,
-                hint: "MapleStory Classic HUD. Return JSON: {level: number|null, ign: string|null, exp: number|null, pct: number|null}. Use null if unreadable.",
-              }),
-            });
-            if (!vRes.ok) throw new Error(`Vision HTTP ${vRes.status}`);
-            const payload = await vRes.json();
-
-            const rawLvNum = Number(payload?.level);
-            vLv = Number.isFinite(rawLvNum) && rawLvNum > 0 && rawLvNum <= 250 ? Math.round(rawLvNum) : null;
-            const rawIgnStr = typeof payload?.ign === "string" ? payload.ign.replace(/[^A-Za-z0-9]/g, "").slice(0, 16) : "";
-            vIgn = rawIgnStr || null;
-            const rawExpNum = Number(payload?.exp);
-            vExp = Number.isFinite(rawExpNum) && rawExpNum > 0 ? Math.round(rawExpNum) : null;
-            const rawPctNum = Number(payload?.pct);
-            vPct = Number.isFinite(rawPctNum) && rawPctNum >= 0 && rawPctNum <= 100 ? rawPctNum : null;
-
-            visionSucceeded = (vLv != null || vExp != null || vPct != null || vIgn != null);
-            if (visionSucceeded) {
-              parsedLv = vLv;
-              if (vIgn) xpSession.ign = vIgn;
-              if (vPct != null) pct = vPct;
-              if (vExp != null) candidates = [vExp];
-            }
-            xpLog(`[${BUILD_VERSION}] VISION PRIMARY -> LV=${vLv ?? "null"} | IGN=${vIgn ?? "null"} | EXP=${vExp ?? "null"} | PCT=${vPct ?? "null"}`);
-          } catch (vErr) {
-            xpLog(`[${BUILD_VERSION}] Vision proxy failed (using local fallback): ${vErr.message || vErr}`);
+            renderXpMetrics();
           }
-        }
-        const parsedIgn = visionSucceeded
-          ? (vIgn || xpSession.ign)
-          : (rawIgn.replace(/[^A-Za-z0-9]/g, "").slice(0, 16) || null);
-
-        if (pctFromG != null && pctFromTail != null && Math.abs(pctFromG - pctFromTail) >= 0.05) {
-          xpLog(`[${BUILD_VERSION}] PCT mismatch: PCT_G=${pctFromG.toFixed(2)}% vs TAIL=${pctFromTail.toFixed(2)}%`);
-        }
-
-        let allCandidates = [...candidates];
-        if (!visionSucceeded) {
-          if (allCandidates.length === 0) {
-            const altCanvas = prepXpCrop(expRect.expX, expRect.expY, expRect.expW * 0.65, expRect.expH, document.createElement("canvas"), 6);
-            await worker.setParameters({
-              tessedit_pageseg_mode: Tesseract.PSM.SINGLE_WORD,
-              tessedit_char_whitelist: "0123456789,",
-            });
-            const altRes = await worker.recognize(altCanvas);
-            const altParsed = extractExpCandidatesFromText((altRes.data.text || "").trim(), rawPct);
-            for (const c of altParsed.candidates) {
-              if (!allCandidates.includes(c)) allCandidates.push(c);
-            }
-          }
-
-          // Connected-component glyph matching as an additional candidate (never hardcoded to 6 digits)
-          const { boxes: glyphBoxes, ink: glyphInk, w: glyphW } = extractGlyphBoxesFromMask(expMaskedCanvas);
-          const glyphExp = matchGlyphTemplates(glyphBoxes, glyphInk, glyphW);
-          if (glyphExp != null && !allCandidates.includes(glyphExp)) {
-            allCandidates.push(glyphExp);
-          }
-          if (allCandidates.length && String(allCandidates[0]).length <= 7) {
-            learnGlyphTemplates(rawExp, String(allCandidates[0]), glyphBoxes, glyphInk, glyphW);
-          }
-        }
-
-        const picked = pickBestExpWithConsensus(allCandidates, pct, xpSession.lastExp, barMoved);
-        const exp = picked.exp;
-        if (picked.mode && picked.mode.startsWith("provisional")) {
-          xpLog(`[${BUILD_VERSION}] ${picked.mode} (candidates=${allCandidates.join(",")}, barMoved=${barMoved})`);
-        }
-
-        const expStats = canvasStats(expMaskedCanvas);
-        if (expStats.max < 15 && expStats.nonZeroRatio < 0.01) {
-          setXpStatus("Black Frame", "paused");
-          xpLog(`[${BUILD_VERSION}] Capture frame is black (max=${expStats.max.toFixed(1)}). Check Chrome graphics acceleration or share Entire Screen.`);
           return;
         }
+
+        const visionEndpoint = "https://l59q0v9z4k.apps.bot-hosting.cloud/ocr-exp";
+        const hudCropX = Math.max(0, Math.round(W * 0.282));
+        const hudCropW = Math.min(W - hudCropX, Math.round(W * 0.34));
+        const hudCropY = Math.max(0, Math.round(barY + barH * 0.18));
+        const hudCropH = Math.max(24, Math.round(barH * 0.80));
+        const hudDataUrl = extractRawExpStripDataUrl(hudCropX, hudCropY, hudCropW, hudCropH);
+
+        const vRes = await fetch(visionEndpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            image: hudDataUrl,
+            hint: "MapleStory Classic HUD. Return JSON: {level: number|null, ign: string|null, exp: number|null, pct: number|null}. Never return 0 for level; use null if unreadable.",
+          }),
+        });
+        if (!vRes.ok) throw new Error(`Vision HTTP ${vRes.status}`);
+        const payload = await vRes.json();
+        xpSession._lastVisionSig = hudSig;
+
+        const rawLvNum = Number(payload?.level);
+        const vLv = Number.isFinite(rawLvNum) && rawLvNum > 0 && rawLvNum <= 250 ? Math.round(rawLvNum) : null;
+        const rawIgnStr = typeof payload?.ign === "string" ? payload.ign.replace(/[^A-Za-z0-9]/g, "").slice(0, 16) : "";
+        const vIgn = rawIgnStr || null;
+        const rawExpNum = Number(payload?.exp);
+        const vExp = Number.isFinite(rawExpNum) && rawExpNum > 0 ? Math.round(rawExpNum) : null;
+        const rawPctNum = Number(payload?.pct);
+        const vPct = Number.isFinite(rawPctNum) && rawPctNum >= 0 && rawPctNum <= 100 ? rawPctNum : null;
+
+        xpLog(`[${BUILD_VERSION}] VISION -> LV=${vLv ?? "null"} | IGN=${vIgn ?? "null"} | EXP=${vExp ?? "null"} | PCT=${vPct ?? "null"}`);
+
         if (!xpHudVerified) {
-          if (!parsedLv && exp == null && pct == null && !forceTrack) {
+          if (vLv == null && vExp == null && vPct == null && !forceTrack) {
             setXpStatus("HUD Not Found", "paused");
-            xpLog(`[${BUILD_VERSION}] Could not read LV. or EXP. Adjust HUD Bottom Nudge and click Scan Now.`);
+            xpLog(`[${BUILD_VERSION}] Could not read HUD from Vision. Adjust HUD Bottom Nudge and click Scan Now.`);
             return;
           }
           xpHudVerified = true;
@@ -2974,104 +2817,84 @@
           document.getElementById("xpPauseBtn").disabled = false;
           document.getElementById("xpPauseBtn").textContent = "Pause";
           restartXpLoop();
-          xpLog(`[${BUILD_VERSION}] MapleStory Classic HUD verified (${W}x${H}) — EXP tracking started.`);
+          xpLog(`[${BUILD_VERSION}] MapleStory Classic HUD verified (${W}x${H}) — Vision EXP tracking started.`);
         }
 
-        if (parsedIgn && xpSession.ign && parsedIgn.toLowerCase() !== xpSession.ign.toLowerCase()) {
-          resetXpSession(`Character switch (${xpSession.ign} -> ${parsedIgn}). Reset session.`);
+        if (vIgn && xpSession.ign && vIgn.toLowerCase() !== xpSession.ign.toLowerCase()) {
+          resetXpSession(`Character switch (${xpSession.ign} -> ${vIgn}). Reset session.`);
         }
-        if (parsedIgn) xpSession.ign = parsedIgn;
+        if (vIgn) xpSession.ign = vIgn;
 
-        if (parsedLv && xpSession.level && parsedLv !== xpSession.level) {
-          xpSession._pendingLv = (xpSession._pendingLvCandidate === parsedLv) ? (xpSession._pendingLv || 0) + 1 : 1;
-          xpSession._pendingLvCandidate = parsedLv;
-          if (xpSession._pendingLv < 2) {
-            xpLog(`[${BUILD_VERSION}] Ignored single-frame LV jump (${xpSession.level} -> ${parsedLv}); waiting for confirmation.`);
-          } else {
-            xpLog(`[${BUILD_VERSION}] Level up confirmed (LV. ${xpSession.level} -> LV. ${parsedLv}). Baseline reset.`);
-            xpSession.level = parsedLv;
-            xpSession._pendingLv = 0;
-            xpSession._pendingLvCandidate = null;
-            xpSession.lastExp = exp;
-            xpSession.lastPct = pct;
-            xpSession.samples = [];
-            renderXpMetrics();
-            return;
-          }
-        } else if (parsedLv) {
-          xpSession._pendingLv = 0;
-          xpSession._pendingLvCandidate = null;
-          xpSession.level = parsedLv;
-        } else if (visionSucceeded && vLv == null) {
-          xpSession.level = null;
-        }
-        if (pct != null) {
-          if (xpSession.startPct == null) xpSession.startPct = pct;
-          xpSession.lastPct = pct;
-        }
-
-        const now = Date.now();
-        const afkMs = Number(document.getElementById("xpAfkSec")?.value || 180) * 1000;
-
-        if (exp != null) {
-          if (xpSession.lastExp == null) {
-            if (String(exp).length > 8) {
-              xpLog(`Skipped suspicious baseline (${exp.toLocaleString()}); waiting for clean read.`);
+        if (vLv != null) {
+          if (xpSession.level && vLv !== xpSession.level) {
+            xpSession._pendingLv = (xpSession._pendingLvCandidate === vLv) ? (xpSession._pendingLv || 0) + 1 : 1;
+            xpSession._pendingLvCandidate = vLv;
+            if (xpSession._pendingLv < 2) {
+              xpLog(`[${BUILD_VERSION}] Ignored single-frame LV jump (${xpSession.level} -> ${vLv}); waiting for confirmation.`);
+            } else {
+              xpLog(`[${BUILD_VERSION}] Level up confirmed (LV. ${xpSession.level} -> LV. ${vLv}). Baseline reset.`);
+              xpSession.level = vLv;
+              xpSession._pendingLv = 0;
+              xpSession._pendingLvCandidate = null;
+              xpSession.lastExp = vExp;
+              xpSession.lastPct = vPct;
+              xpSession.samples = [];
               renderXpMetrics();
               return;
             }
-            xpSession.lastExp = exp;
+          } else {
+            xpSession._pendingLv = 0;
+            xpSession._pendingLvCandidate = null;
+            xpSession.level = vLv;
+          }
+        }
+
+        if (vPct != null) {
+          if (xpSession.startPct == null) xpSession.startPct = vPct;
+          xpSession.lastPct = vPct;
+        }
+
+        if (vExp != null) {
+          if (xpSession.lastExp == null) {
+            xpSession.lastExp = vExp;
             xpSession.lastTickAt = now;
             xpSession.lastChangeAt = now;
             setXpStatus("Tracking", "live");
-            xpLog(`Baseline EXP: ${exp.toLocaleString()}`);
+            xpLog(`Baseline EXP: ${vExp.toLocaleString()}`);
           } else {
-            const delta = exp - xpSession.lastExp;
+            const delta = vExp - xpSession.lastExp;
             const dtSec = xpSession.lastTickAt ? (now - xpSession.lastTickAt) / 1000 : 0;
             xpSession.lastTickAt = now;
-            const pctMoved = (pct != null && xpSession.lastPct != null) ? (pct - xpSession.lastPct) : null;
+            const pctMoved = (vPct != null && xpSession.lastPct != null) ? (vPct - xpSession.lastPct) : null;
             const hugePctMismatch = pctMoved !== null && pctMoved < -0.5;
-            const tenXGlitch = xpSession.lastExp > 0 && exp >= xpSession.lastExp * 8 && (pctMoved === null || Math.abs(pctMoved) < 0.05);
+            const tenXGlitch = xpSession.lastExp > 0 && vExp >= xpSession.lastExp * 8 && (pctMoved === null || Math.abs(pctMoved) < 0.05);
             const saneDelta = delta > 0 && delta < 1_000_000 && !hugePctMismatch && !tenXGlitch;
             if (saneDelta) {
-              xpSession.lastExp = exp;
+              xpSession.lastExp = vExp;
               xpSession.lastChangeAt = now;
               xpSession.samples.push({ t: now, delta });
-              xpSession.activeSec += (dtSec > 0 && dtSec < 120) ? dtSec : 10;
+              xpSession.activeSec += (dtSec > 0 && dtSec < 120) ? dtSec : 30;
               setXpStatus("Tracking", "live");
-            } else if (hugePctMismatch) {
-              xpLog(`Ignored OCR wobble (${xpSession.lastExp} -> ${exp}, pct Δ=${pctMoved != null ? pctMoved.toFixed(2) : "n/a"}%)`);
             } else if (delta === 0) {
               if (xpSession.lastChangeAt && (now - xpSession.lastChangeAt) > afkMs) {
                 setXpStatus("AFK Paused", "paused");
               } else if (dtSec > 0 && dtSec < 120) {
                 xpSession.activeSec += dtSec;
               }
-            } else if (
-              delta < 0 &&
-              xpSession.lastExp >= 1_000_000 &&
-              exp >= 100_000 &&
-              exp < 1_000_000 &&
-              pctMoved !== null &&
-              Math.abs(pctMoved) <= 0.25
-            ) {
-              xpLog(`Re-baselined EXP from fused read (${xpSession.lastExp.toLocaleString()} -> ${exp.toLocaleString()})`);
-              xpSession.lastExp = exp;
-              xpSession.lastChangeAt = now;
             } else if (Math.abs(delta) > 50_000 && (xpSession._outlierStreak = (xpSession._outlierStreak || 0) + 1) >= 3) {
-              xpLog(`Re-baselined EXP after 3 consistent alt/map reads (${xpSession.lastExp.toLocaleString()} -> ${exp.toLocaleString()})`);
-              xpSession.lastExp = exp;
+              xpLog(`Re-baselined EXP after 3 consistent Vision reads (${xpSession.lastExp.toLocaleString()} -> ${vExp.toLocaleString()})`);
+              xpSession.lastExp = vExp;
               xpSession.lastChangeAt = now;
               xpSession.samples = [];
               xpSession._outlierStreak = 0;
             } else {
-              xpLog(`Ignored OCR outlier (${xpSession.lastExp} -> ${exp})`);
+              xpLog(`Ignored Vision outlier (${xpSession.lastExp} -> ${vExp})`);
             }
           }
         }
         renderXpMetrics();
       } catch (err) {
-        xpLog(`OCR error: ${err.message || err}`);
+        xpLog(`Vision error: ${err.message || err}`);
       } finally {
         xpBusy = false;
       }
@@ -3151,11 +2974,7 @@
 
     syncExpLockUi();
 
-    window.grindbotExportGlyphBank = () => JSON.stringify(
-      Object.fromEntries(
-        Object.entries(xpGlyphBank).map(([ch, list]) => [ch, list.map((v) => Array.from(v))])
-      )
-    );
+
 
   </script>
 </body>
