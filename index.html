@@ -791,7 +791,7 @@
   </div>
 
   <script>
-    const BUILD_VERSION = "v2026.12.18-split-v38-parse-fix";
+    const BUILD_VERSION = "v2026.12.18-split-v39-glyph-engine";
     const MIN_WIDTH = 1280;
     const MIN_HEIGHT = 720;
     const LIVE_JSON_URL = "https://ms-grind-bot-default-rtdb.firebaseio.com/grind_overlay.json";
@@ -2046,6 +2046,141 @@
       return { expMaskedCanvas, pctMaskedCanvas };
     }
 
+
+    // --- Zero-Script Connected-Component Glyph Engine (Overlay-Native) ---
+    const xpGlyphBank = {}; // char -> Array of Float32Array (normalized 12x18 ink vectors)
+    let xpConsensusWindow = []; // recent { exp, pct, source }
+
+    function extractGlyphBoxesFromMask(canvas, inkThreshold = 140) {
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      const w = canvas.width;
+      const h = canvas.height;
+      const d = ctx.getImageData(0, 0, w, h).data;
+      const ink = new Uint8Array(w * h);
+
+      for (let i = 0; i < d.length; i += 4) {
+        const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        if (lum < inkThreshold) ink[i >> 2] = 1;
+      }
+
+      // Column projection to slice touching/spaced HUD glyphs cleanly
+      const colInk = new Int32Array(w);
+      for (let x = 0; x < w; x++) {
+        let s = 0;
+        for (let y = 0; y < h; y++) s += ink[y * w + x];
+        colInk[x] = s;
+      }
+
+      const boxes = [];
+      let inGlyph = false;
+      let startX = 0;
+      for (let x = 0; x < w; x++) {
+        if (colInk[x] > 0 && !inGlyph) {
+          inGlyph = true;
+          startX = x;
+        } else if (colInk[x] === 0 && inGlyph) {
+          inGlyph = false;
+          const bw = x - startX;
+          if (bw >= 3) {
+            let minY = h, maxY = -1;
+            for (let y = 0; y < h; y++) {
+              for (let xx = startX; xx < x; xx++) {
+                if (ink[y * w + xx]) {
+                  if (y < minY) minY = y;
+                  if (y > maxY) maxY = y;
+                }
+              }
+            }
+            if (maxY >= minY) {
+              boxes.push({ x: startX, y: minY, w: bw, h: maxY - minY + 1 });
+            }
+          }
+        }
+      }
+      return { boxes, ink, w, h };
+    }
+
+    function normalizeGlyphPatch(ink, imgW, box, targetW = 12, targetH = 18) {
+      const vec = new Float32Array(targetW * targetH);
+      for (let ty = 0; ty < targetH; ty++) {
+        const sy = Math.min(box.y + box.h - 1, box.y + Math.floor((ty / targetH) * box.h));
+        for (let tx = 0; tx < targetW; tx++) {
+          const sx = Math.min(box.x + box.w - 1, box.x + Math.floor((tx / targetW) * box.w));
+          vec[ty * targetW + tx] = ink[sy * imgW + sx] ? 1 : 0;
+        }
+      }
+      return vec;
+    }
+
+    function learnGlyphTemplates(rawExpText, expDigits, boxes, ink, w) {
+      // Only learn when OCR and digit-length agree on a plausible 5-7 digit EXP string
+      const clean = String(rawExpText || "").replace(/[^0-9,]/g, "");
+      if (!/^\d{1,3},\d{3}$/.test(clean) && !/^\d{5,7}$/.test(expDigits || "")) return;
+      const chars = clean.replace(/,/g, "").split("");
+      const digitBoxes = boxes.filter((b) => !(b.w <= 6 && b.h <= 7)); // skip tiny comma/dot specks
+      if (chars.length !== digitBoxes.length) return;
+      for (let i = 0; i < chars.length; i++) {
+        const ch = chars[i];
+        const vec = normalizeGlyphPatch(ink, w, digitBoxes[i]);
+        const bucket = xpGlyphBank[ch] || (xpGlyphBank[ch] = []);
+        if (bucket.length < 6) bucket.push(vec);
+      }
+    }
+
+    function matchGlyphTemplates(boxes, ink, w) {
+      const keys = Object.keys(xpGlyphBank);
+      if (keys.length < 4 || boxes.length < 5) return null;
+      let out = "";
+      let matched = 0;
+      for (const b of boxes) {
+        if (b.w <= 5 && b.h <= 6) {
+          // likely comma/dot separator
+          continue;
+        }
+        const vec = normalizeGlyphPatch(ink, w, b);
+        let bestCh = "?";
+        let bestDist = Infinity;
+        for (const ch of keys) {
+          for (const tmpl of xpGlyphBank[ch]) {
+            let dist = 0;
+            for (let i = 0; i < vec.length; i++) {
+              const diff = vec[i] - tmpl[i];
+              dist += diff * diff;
+            }
+            if (dist < bestDist) {
+              bestDist = dist;
+              bestCh = ch;
+            }
+          }
+        }
+        if (bestDist < 58) {
+          out += bestCh;
+          matched++;
+        } else {
+          return null;
+        }
+      }
+      if (matched < 5 || out.length > 7) return null;
+      const val = parseInt(out, 10);
+      return Number.isFinite(val) ? val : null;
+    }
+
+    function consensusExp(candidateExp, candidatePct, lastExp) {
+      if (candidateExp == null) return { exp: null, pct: candidatePct, reason: "null" };
+      xpConsensusWindow.push({ exp: candidateExp, pct: candidatePct, t: Date.now() });
+      if (xpConsensusWindow.length > 3) xpConsensusWindow.shift();
+
+      // If we already have a baseline, prefer a 2-of-3 match within 2,500 EXP
+      if (lastExp != null && xpConsensusWindow.length >= 2) {
+        const close = xpConsensusWindow.filter((item) => Math.abs(item.exp - candidateExp) <= 2500);
+        if (close.length >= 2) {
+          const sorted = close.map((c) => c.exp).sort((a, b) => a - b);
+          return { exp: sorted[Math.floor(sorted.length / 2)], pct: candidatePct, reason: "consensus-2of3" };
+        }
+      }
+      return { exp: candidateExp, pct: candidatePct, reason: "single" };
+    }
+
     async function scanXpFrame(forceStart = false) {
       if (isMacUser) return;
       if (!xpStream || xpBusy || xpVideo.readyState < 2) return;
@@ -2132,7 +2267,7 @@
         const expDigits = groupedExp
           ? groupedExp[1].replace(/[^\d]/g, "")
           : rawExp.replace(/[^\d]/g, "").slice(0, 7);
-        const exp = expDigits ? parseInt(expDigits, 10) : null;
+        const ocrExp = expDigits ? parseInt(expDigits, 10) : null;
 
         // Fallback pct from EXP_W if PCT_G is blank (e.g. "243,205222363" -> 22.36%)
         let pct = null;
@@ -2148,6 +2283,20 @@
               pct = parsedTailPct;
             }
           }
+        }
+
+        // Connected-component glyph matching on the white EXP mask (no external script)
+        const { boxes: glyphBoxes, ink: glyphInk, w: glyphW } = extractGlyphBoxesFromMask(expMaskedCanvas);
+        const glyphExp = matchGlyphTemplates(glyphBoxes, glyphInk, glyphW);
+        if (ocrExp != null && String(ocrExp).length <= 7) {
+          learnGlyphTemplates(rawExp, expDigits, glyphBoxes, glyphInk, glyphW);
+        }
+        const rawCandidateExp = (glyphExp != null && xpSession.lastExp != null && Math.abs(glyphExp - xpSession.lastExp) <= 50000)
+          ? glyphExp
+          : ocrExp;
+        const { exp, reason: consReason } = consensusExp(rawCandidateExp, pct, xpSession.lastExp);
+        if (glyphExp != null && glyphExp !== ocrExp) {
+          xpLog(`[${BUILD_VERSION}] GLYPH-MATCH override: OCR=${ocrExp} -> GLYPH=${glyphExp} (${consReason})`);
         }
 
         const expStats = canvasStats(expMaskedCanvas);
