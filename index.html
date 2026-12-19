@@ -791,7 +791,7 @@
   </div>
 
   <script>
-    const BUILD_VERSION = "v2026.12.18-split-v32-colormask";
+    const BUILD_VERSION = "v2026.12.18-split-v34-exp-landmark";
     const MIN_WIDTH = 1280;
     const MIN_HEIGHT = 720;
     const LIVE_JSON_URL = "https://ms-grind-bot-default-rtdb.firebaseio.com/grind_overlay.json";
@@ -1824,8 +1824,8 @@
             };
             drawBox(W * 0.292, barY + barH * 0.42, W * 0.021, barH * 0.38, "#f5b041", "LV");
             drawBox(W * 0.315, barY + barH * 0.62, W * 0.056, barH * 0.32, "#3498db", "IGN");
-            const expRect = getAspectAdjustedExpRect(W, H, nudge);
-            drawBox(expRect.expX, expRect.expY, expRect.expW, expRect.expH, "#2ecc71", "EXP");
+            const expRect = findExpBarLandmark(W, H, barY, barH, nudge);
+            drawBox(expRect.expX, expRect.expY, expRect.expW, expRect.expH, "#2ecc71", expRect.fallback ? "EXP?" : "EXP");
           }
 
           const now = Date.now();
@@ -1843,14 +1843,136 @@
     }
 
 
+
+    let xpCachedLandmark = null; // { w, h, nudge, expX, expY, expW, expH, score }
+
+    function findExpBarLandmark(W, H, barY, barH, nudgePx = 0) {
+      // Search band across the middle/right of the bottom HUD bar where "EXP." sits before the Cash Shop divider
+      const searchX0 = Math.max(0, Math.round(W * 0.44));
+      const searchX1 = Math.min(W, Math.round(W * 0.62));
+      const searchY0 = Math.max(0, Math.round(barY + barH * 0.14));
+      const searchY1 = Math.min(H, Math.round(barY + barH * 0.72));
+      const sw = Math.max(1, searchX1 - searchX0);
+      const sh = Math.max(1, searchY1 - searchY0);
+
+      const img = xpFrameCtx.getImageData(searchX0, searchY0, sw, sh);
+      const d = img.data;
+
+      // Build binary bright-ink map (white/near-white EXP. label & digits)
+      const bright = new Uint8Array(sw * sh);
+      for (let i = 0; i < d.length; i += 4) {
+        const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        if (lum >= 175) bright[i >> 2] = 1;
+      }
+
+      // Compute column density of bright pixels inside the label height
+      const colDensity = new Float32Array(sw);
+      for (let x = 0; x < sw; x++) {
+        let hits = 0;
+        for (let y = 0; y < sh; y++) {
+          hits += bright[y * sw + x];
+        }
+        colDensity[x] = hits / sh;
+      }
+
+      // Look for the "EXP." label cluster followed by a brief gap/colon/dot and then the EXP value + [PCT%]
+      const labelMinW = Math.max(18, Math.round(W * 0.018));
+      const labelMaxW = Math.max(labelMinW + 10, Math.round(W * 0.055));
+      let best = null;
+
+      for (let x = 0; x < sw - labelMinW; x++) {
+        if (colDensity[x] < 0.22) continue;
+        let end = x;
+        let gap = 0;
+        while (end < sw && (end - x) < labelMaxW) {
+          if (colDensity[end] >= 0.16) {
+            gap = 0;
+          } else {
+            gap++;
+            if (gap > 4) break;
+          }
+          end++;
+        }
+        const labelW = end - x;
+        if (labelW < labelMinW) continue;
+
+        // Vertical bounds of bright pixels in this label cluster
+        let minY = sh, maxY = -1, totalHits = 0;
+        for (let yy = 0; yy < sh; yy++) {
+          let rowHits = 0;
+          for (let xx = x; xx < end; xx++) {
+            if (bright[yy * sw + xx]) {
+              rowHits++;
+              totalHits++;
+            }
+          }
+          if (rowHits > 0) {
+            if (yy < minY) minY = yy;
+            if (yy > maxY) maxY = yy;
+          }
+        }
+        if (maxY <= minY) continue;
+
+        const labelH = maxY - minY + 1;
+        const score = totalHits / Math.max(1, labelW * labelH);
+        const absLabelX = searchX0 + x;
+        const absLabelEnd = searchX0 + end;
+
+        // Prefer a cluster positioned around the EXP. label (typically 0.47..0.57 of W)
+        const posRatio = absLabelX / W;
+        const posPenalty = Math.abs(posRatio - 0.51) * 1.4;
+        const adjustedScore = score - posPenalty;
+
+        if (!best || adjustedScore > best.score) {
+          const padLeft = Math.max(2, Math.round(W * 0.002));
+          const expX = Math.max(0, absLabelEnd - padLeft);
+          const expY = Math.max(0, searchY0 + minY - 2);
+          const expH = Math.max(10, Math.min(H - expY, labelH + 5));
+          // Span right up to the Cash Shop divider (~0.605 * W on ultrawide, slightly wider on 16:9)
+          const maxRight = Math.min(W, Math.round(W * (W / Math.max(1, H) >= 2.0 ? 0.604 : 0.616)));
+          const expW = Math.max(40, maxRight - expX);
+          best = { w: W, h: H, nudge: nudgePx, expX, expY, expW, expH, score: adjustedScore, labelX: absLabelX };
+        }
+      }
+
+      if (best && best.score > -0.35) {
+        xpCachedLandmark = best;
+        return best;
+      }
+
+      // Reuse cached landmark if dimensions & nudge match
+      if (
+        xpCachedLandmark &&
+        xpCachedLandmark.w === W &&
+        xpCachedLandmark.h === H &&
+        xpCachedLandmark.nudge === nudgePx
+      ) {
+        return xpCachedLandmark;
+      }
+
+      // Fallback to aspect-adjusted rect
+      const fallback = getAspectAdjustedExpRect(W, H, nudgePx);
+      return {
+        w: W,
+        h: H,
+        nudge: nudgePx,
+        expX: fallback.expX,
+        expY: fallback.expY,
+        expW: fallback.expW,
+        expH: fallback.expH,
+        score: -1,
+        fallback: true,
+      };
+    }
+
     function getAspectAdjustedExpRect(W, H, nudgePx = 0) {
       const barH = Math.max(24, Math.round(H * 0.056));
       const barY = Math.max(0, H - barH - Math.round(H * 0.004) + nudgePx);
       const aspect = W / Math.max(1, H);
       const isUltrawide = aspect >= 2.0;
-      const expX = W * (isUltrawide ? 0.546 : 0.530);
+      const expX = W * (isUltrawide ? 0.533 : 0.528);
       const expY = barY + barH * 0.30;
-      const expW = W * (isUltrawide ? 0.056 : 0.078);
+      const expW = W * (isUltrawide ? 0.066 : 0.082);
       const expH = barH * 0.32;
       return { barH, barY, expX, expY, expW, expH, aspect, isUltrawide };
     }
@@ -1955,7 +2077,10 @@
         // IGN: bottom line only ("Ahrex"), nudged down to clear "Bandit" above it
         const ignCanvas = prepXpCrop(W * 0.315, barY + barH * 0.62, W * 0.056, barH * 0.32, document.getElementById("xpCropIgn"), 4);
         // Color-masked EXP/PCT extraction: white pixels = EXP integer, green pixels = [PCT%]
-        const expRect = getAspectAdjustedExpRect(W, H, nudge);
+        const expRect = findExpBarLandmark(W, H, barY, barH, nudge);
+        if (expRect.fallback) {
+          xpLog(`[${BUILD_VERSION}] EXP. landmark fallback at x=${Math.round(expRect.expX)} (${W}x${H}).`);
+        }
         const { expMaskedCanvas, pctMaskedCanvas } = buildColorMaskedExpCanvases(
           expRect.expX, expRect.expY, expRect.expW, expRect.expH, 5
         );
