@@ -791,7 +791,7 @@
   </div>
 
   <script>
-    const BUILD_VERSION = "v2026.12.18-split-v53-alt-char-fix";
+    const BUILD_VERSION = "v2026.12.19-split-v54-vision-proxy";
     const MIN_WIDTH = 1280;
     const MIN_HEIGHT = 720;
     const LIVE_JSON_URL = "https://ms-grind-bot-default-rtdb.firebaseio.com/grind_overlay.json";
@@ -2599,7 +2599,8 @@
             const vRead = await readExpViaVisionProxy(visionEndpoint, expX, expY, expW, expH);
             if (vRead.exp != null) candidates = [vRead.exp, ...candidates.filter((c) => c !== vRead.exp)];
             if (vRead.pct != null) pct = vRead.pct;
-            xpLog(`[${BUILD_VERSION}] VISION PROXY -> EXP=${vRead.exp ?? "null"} | PCT=${vRead.pct ?? "null"}`);
+            if (vRead.level != null) parsedLv = vRead.level;
+            xpLog(`[${BUILD_VERSION}] VISION PROXY -> LV=${vRead.level ?? "null"} | EXP=${vRead.exp ?? "null"} | PCT=${vRead.pct ?? "null"}`);
           } catch (vErr) {
             xpLog(`[${BUILD_VERSION}] Vision proxy fallback: ${vErr.message || vErr}`);
           }
