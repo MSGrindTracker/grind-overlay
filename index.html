@@ -791,7 +791,7 @@
   </div>
 
   <script>
-    const BUILD_VERSION = "v2026.12.18-split-v21";
+    const BUILD_VERSION = "v2026.12.18-split-v22";
     const MIN_WIDTH = 1280;
     const MIN_HEIGHT = 720;
     const LIVE_JSON_URL = "https://ms-grind-bot-default-rtdb.firebaseio.com/grind_overlay.json";
@@ -1814,7 +1814,7 @@
             };
             drawBox(W * 0.292, barY + barH * 0.42, W * 0.021, barH * 0.38, "#f5b041", "LV");
             drawBox(W * 0.315, barY + barH * 0.62, W * 0.056, barH * 0.32, "#3498db", "IGN");
-            drawBox(W * 0.536, barY + barH * 0.34, W * 0.068, barH * 0.32, "#2ecc71", "EXP");
+            drawBox(W * 0.536, barY + barH * 0.34, W * 0.072, barH * 0.32, "#2ecc71", "EXP");
           }
 
           const now = Date.now();
@@ -1872,10 +1872,10 @@
         // Slightly wider EXP box so millions-range EXP (e.g. 12,345,678) doesn't clip
         const expX = W * 0.536;
         const expY = barY + barH * 0.34;
-        const expW = W * 0.068;
+        const expW = W * 0.072;
         const expH = barH * 0.32;
-        // Split green box: left 54% = EXP integer, right 46% = [PCT%]
-        const expSplit = 0.54;
+        // Split green box: left 58% = EXP integer (handles 9-digit EXP like 236,607,121), right 42% = [PCT%]
+        const expSplit = 0.58;
         const expCanvas = prepXpCrop(expX, expY, expW * expSplit, expH, document.getElementById("xpCropExp"), 5);
         const pctCanvas = document.createElement("canvas");
         prepXpCrop(expX + expW * expSplit, expY, expW * (1 - expSplit), expH, pctCanvas, 5);
