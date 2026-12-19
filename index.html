@@ -791,7 +791,7 @@
   </div>
 
   <script>
-    const BUILD_VERSION = "v2026.12.18-split-v41-pct-and-pace-fix";
+    const BUILD_VERSION = "v2026.12.18-split-v42-pct-verify";
     const MIN_WIDTH = 1280;
     const MIN_HEIGHT = 720;
     const LIVE_JSON_URL = "https://ms-grind-bot-default-rtdb.firebaseio.com/grind_overlay.json";
@@ -1682,7 +1682,7 @@
       document.getElementById("xpJobVal").textContent = xpSession.ign || "Detecting IGN...";
       document.getElementById("xpHrVal").textContent = xpPerHr.toLocaleString();
       document.getElementById("xpMinVal").textContent = `${xpPerMin.toLocaleString()} / min`;
-      document.getElementById("xpPctVal").textContent = xpSession.lastPct != null ? `Current: ${xpSession.lastPct.toFixed(2)}%` : "Current: —";
+      document.getElementById("xpPctVal").textContent = (xpSession.lastPct != null && xpSession.lastExp != null) ? `Current: ${xpSession.lastPct.toFixed(2)}%` : "Current: —";
 
       if (xpSession.activeSec < 30) {
         const rem = Math.max(0, Math.ceil(30 - xpSession.activeSec));
@@ -2235,30 +2235,30 @@
         if (Number.isFinite(v) && v > 0 && !candidates.includes(v)) candidates.push(v);
       }
 
-      // Extract percentage from PCT_G first, then bracketed/tail digits in EXP_W
-      let pct = null;
+      // Extract percentage from PCT_G and from EXP_W tail so we can cross-check them
+      let pctFromG = null;
       const pctGMatch = String(rawPct || "").match(/(\d{1,3}(?:[.,]\d{1,2})?)\s*%?/);
       if (pctGMatch) {
         const p = parseFloat(pctGMatch[1].replace(",", "."));
-        if (Number.isFinite(p) && p >= 0 && p <= 100) pct = p;
+        if (Number.isFinite(p) && p >= 0 && p <= 100) pctFromG = p;
       }
-      if (pct == null) {
-        const pctBracket = cleaned.match(/\[?(\d{1,2}(?:[.,]\d{1,2}))\s*%?\]?$/);
-        if (pctBracket) {
-          const p = parseFloat(pctBracket[1].replace(",", "."));
-          if (Number.isFinite(p) && p >= 0 && p <= 100) pct = p;
-        }
+
+      let pctFromTail = null;
+      const pctBracket = cleaned.match(/\[?(\d{1,2}(?:[.,]\d{1,2}))\s*%?\]?$/);
+      if (pctBracket) {
+        const p = parseFloat(pctBracket[1].replace(",", "."));
+        if (Number.isFinite(p) && p >= 0 && p <= 100) pctFromTail = p;
       }
-      if (pct == null && leadGroup) {
+      if (pctFromTail == null && leadGroup) {
         const tail = cleaned.slice(leadGroup.index + leadGroup[0].length).replace(/[^\d]/g, "");
         if (tail.length >= 4) {
-          // Use last 2 digits as decimals so fused leading digits (e.g. "22252") parse as "22.52" not "22.25"
           const p = parseFloat(`${tail.slice(0, 2)}.${tail.slice(-2)}`);
-          if (Number.isFinite(p) && p >= 0 && p <= 100) pct = p;
+          if (Number.isFinite(p) && p >= 0 && p <= 100) pctFromTail = p;
         }
       }
 
-      return { candidates, pct };
+      const pct = pctFromG != null ? pctFromG : pctFromTail;
+      return { candidates, pct, pctFromG, pctFromTail };
     }
 
     function pickBestExpWithConsensus(candidates, pct, lastExp, barMoved) {
@@ -2398,7 +2398,10 @@
              Math.abs(yellowNow.centroidX - xpPrevYellowEnergy.centroidX) >= 1.2);
         xpPrevYellowEnergy = yellowNow;
 
-        const { candidates, pct } = extractExpCandidatesFromText(rawExp, rawPct);
+        const { candidates, pct, pctFromG, pctFromTail } = extractExpCandidatesFromText(rawExp, rawPct);
+        if (pctFromG != null && pctFromTail != null && Math.abs(pctFromG - pctFromTail) >= 0.05) {
+          xpLog(`[${BUILD_VERSION}] PCT mismatch: PCT_G=${pctFromG.toFixed(2)}% vs TAIL=${pctFromTail.toFixed(2)}%`);
+        }
 
         // Also run a second quick pass on the raw inverted crop when primary candidate is ambiguous
         let allCandidates = [...candidates];
