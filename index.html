@@ -791,7 +791,7 @@
   </div>
 
   <script>
-    const BUILD_VERSION = "v2026.12.18-split-v43-spritesheet";
+    const BUILD_VERSION = "v2026.12.18-split-v44-plug-and-play";
     const MIN_WIDTH = 1280;
     const MIN_HEIGHT = 720;
     const LIVE_JSON_URL = "https://ms-grind-bot-default-rtdb.firebaseio.com/grind_overlay.json";
@@ -2049,8 +2049,38 @@
         return targetCanvas;
       };
 
-      const expMaskedCanvas = upscale(whiteMask, document.getElementById("xpCropExp"));
-      const pctMaskedCanvas = upscale(greenMask, document.createElement("canvas"));
+      // Structurally find the first vertical ink gap of the green [PCT%] bracket
+      // and crop the white EXP integer strictly to the LEFT of it so nothing fuses.
+      const gData = gImg.data;
+      let bracketLeftX = w;
+      for (let x = Math.round(w * 0.45); x < w; x++) {
+        let gColHits = 0;
+        for (let y = 0; y < h; y++) {
+          const idx = (y * w + x) * 4;
+          if (gData[idx] === 0) gColHits++; // black ink on white bg in greenMask
+        }
+        if (gColHits >= Math.max(3, Math.round(h * 0.35))) {
+          bracketLeftX = Math.max(10, x - 2);
+          break;
+        }
+      }
+
+      // Slice whiteMask to [0 .. bracketLeftX] so trailing [22.52%] never bleeds into EXP_W
+      const expTrim = document.createElement("canvas");
+      expTrim.width = bracketLeftX;
+      expTrim.height = h;
+      expTrim.getContext("2d").drawImage(whiteMask, 0, 0, bracketLeftX, h, 0, 0, bracketLeftX, h);
+
+      // Slice greenMask from [bracketLeftX .. w] so PCT_G starts cleanly at '['
+      const pctStart = Math.max(0, Math.min(w - 1, bracketLeftX));
+      const pctWidth = Math.max(1, w - pctStart);
+      const pctTrim = document.createElement("canvas");
+      pctTrim.width = pctWidth;
+      pctTrim.height = h;
+      pctTrim.getContext("2d").drawImage(greenMask, pctStart, 0, pctWidth, h, 0, 0, pctWidth, h);
+
+      const expMaskedCanvas = upscale(expTrim, document.getElementById("xpCropExp"));
+      const pctMaskedCanvas = upscale(pctTrim, document.createElement("canvas"));
       return { expMaskedCanvas, pctMaskedCanvas };
     }
 
@@ -2094,10 +2124,9 @@
       } catch (_) {}
     }
 
-    loadPersistedGlyphBank();
-
     const xpGlyphBank = {}; // char -> Array of Float32Array (normalized 12x18 ink vectors)
     let xpConsensusWindow = []; // recent { exp, pct, source }
+    loadPersistedGlyphBank();
 
     function extractGlyphBoxesFromMask(canvas, inkThreshold = 140) {
       const ctx = canvas.getContext("2d", { willReadFrequently: true });
