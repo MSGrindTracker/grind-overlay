@@ -793,6 +793,62 @@
       overflow-wrap: anywhere;
     }
 
+  
+    /* v60 EXP Password Gate */
+    .xp-gate-card {
+      background: linear-gradient(180deg, rgba(39, 44, 56, 0.96) 0%, rgba(24, 28, 37, 0.98) 100%);
+      border: 1px solid rgba(245, 176, 65, 0.32);
+      border-radius: 14px;
+      padding: 20px;
+      max-width: 440px;
+      margin: 18px auto;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.4);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .xp-gate-card h2 {
+      font-size: 16px;
+      font-weight: 800;
+      color: #ffd27d;
+    }
+
+    .xp-gate-card p {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .xp-gate-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .xp-gate-row input {
+      flex: 1 1 auto;
+      background: #141820;
+      border-color: #41495c;
+      padding: 9px 12px;
+    }
+
+    .xp-gate-err {
+      font-size: 12px;
+      color: #ff7b72;
+      min-height: 16px;
+    }
+
+    .xp-lock-pill {
+      margin-left: auto;
+      font-size: 11px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(245, 176, 65, 0.14);
+      color: #ffd27d;
+      border: 1px solid rgba(245, 176, 65, 0.32);
+      font-weight: 700;
+    }
+
   </style>
 </head>
 <body>
@@ -821,6 +877,17 @@
     </div>
 
     <div id="expPageView" class="page-view">
+      <div id="xpLockGate" class="xp-gate-card">
+        <h2>EXP Tracker Locked (Beta)</h2>
+        <p>Enter the case-sensitive tester password to unlock EXP OCR.</p>
+        <div class="xp-gate-row">
+          <input id="xpPassInput" type="password" placeholder="Password (case-sensitive)" autocomplete="off" />
+          <button id="xpUnlockBtn" class="primary" type="button">Unlock</button>
+        </div>
+        <div id="xpPassErr" class="xp-gate-err"></div>
+      </div>
+
+      <div id="xpUnlockedContent" style="display: none;">
       <div class="section xp-toolbar">
         <button id="xpShareBtn" class="xp-btn-go" type="button">Share Screen / Window (1280×720+)</button>
         <button id="xpPauseBtn" type="button" disabled>Pause</button>
@@ -828,6 +895,7 @@
         <button id="xpScanNowBtn" type="button" disabled>Scan Now</button>
         <span id="xpStatusBadge" class="xp-badge">1280×720+ Required</span>
         <span id="xpBrowserBadge" class="xp-badge">Browser: Checking...</span>
+        <button id="xpLockBtn" type="button">Lock</button>
       </div>
 
       <div class="section xp-controls-inline">
@@ -884,11 +952,12 @@
         <div class="section-title">EXP SESSION LOG</div>
         <div id="xpLogBox" class="xp-log"></div>
       </div>
+      </div>
     </div>
   </div>
 
   <script>
-    const BUILD_VERSION = "v2026.12.19-split-v59-pretty";
+    const BUILD_VERSION = "v2026.12.19-split-v60-exp-lock";
     const MIN_WIDTH = 1280;
     const MIN_HEIGHT = 720;
     const LIVE_JSON_URL = "https://ms-grind-bot-default-rtdb.firebaseio.com/grind_overlay.json";
@@ -1294,7 +1363,101 @@
 
     let currentActivePage = "grind";
 
+
+    // --- Case-Sensitive EXP Tracker Password Gate ---
+    const EXP_ACCESS_KEY = "EchoEXP";
+    const EXP_UNLOCK_STORAGE_KEY = "grindbot_exp_unlocked_v60";
+    let xpUnlocked = false;
+
+    function isExpUnlocked() {
+      if (xpUnlocked) return true;
+      try {
+        return sessionStorage.getItem(EXP_UNLOCK_STORAGE_KEY) === "1";
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function stopXpCaptureIfLocked() {
+      if (xpTimer) {
+        clearInterval(xpTimer);
+        xpTimer = null;
+      }
+      stopXpPreviewLoop();
+      if (xpStream) {
+        try { xpStream.getVideoTracks().forEach((t) => t.stop()); } catch (_) {}
+        xpStream = null;
+      }
+      xpHudVerified = false;
+    }
+
+    function syncExpLockUi() {
+      const unlocked = isExpUnlocked();
+      const gateEl = document.getElementById("xpLockGate");
+      const contentEl = document.getElementById("xpUnlockedContent");
+      if (gateEl) gateEl.style.display = unlocked ? "none" : "flex";
+      if (contentEl) contentEl.style.display = unlocked ? "block" : "none";
+      if (!unlocked) stopXpCaptureIfLocked();
+      if (activePipWin && !activePipWin.closed) {
+        const pipExpContainer = activePipWin.document.getElementById("pipExpContent");
+        if (pipExpContainer) pipExpContainer.innerHTML = buildPipExpHtml();
+        syncPipTabs(activePipWin, currentActivePage);
+      }
+    }
+
+    function attemptExpUnlock(rawPass, errTargetId = "xpPassErr") {
+      const errEl = document.getElementById(errTargetId);
+      if (rawPass === EXP_ACCESS_KEY) {
+        xpUnlocked = true;
+        try { sessionStorage.setItem(EXP_UNLOCK_STORAGE_KEY, "1"); } catch (_) {}
+        if (errEl) errEl.textContent = "";
+        syncExpLockUi();
+        return true;
+      }
+      if (errEl) errEl.textContent = "Incorrect password (case-sensitive).";
+      return false;
+    }
+
+    function lockExpTracker() {
+      xpUnlocked = false;
+      try { sessionStorage.removeItem(EXP_UNLOCK_STORAGE_KEY); } catch (_) {}
+      const passInput = document.getElementById("xpPassInput");
+      if (passInput) passInput.value = "";
+      syncExpLockUi();
+    }
+
+    document.getElementById("xpUnlockBtn")?.addEventListener("click", () => {
+      const val = document.getElementById("xpPassInput")?.value || "";
+      attemptExpUnlock(val, "xpPassErr");
+    });
+
+    document.getElementById("xpPassInput")?.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter") {
+        const val = ev.currentTarget.value || "";
+        attemptExpUnlock(val, "xpPassErr");
+      }
+    });
+
+    document.getElementById("xpLockBtn")?.addEventListener("click", lockExpTracker);
+
     function buildPipExpHtml() {
+      if (!isExpUnlocked()) {
+        return `
+          <div class="pip-exp-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <strong style="font-size:13px;color:#ffd27d;">EXP OVERLAY</strong>
+              <span class="xp-lock-pill">LOCKED</span>
+            </div>
+            <div style="font-size:11px;color:var(--muted);">Enter the case-sensitive beta password to unlock EXP OCR.</div>
+            <div class="xp-gate-row">
+              <input id="pipExpPassInput" type="password" placeholder="Password" autocomplete="off" />
+              <button type="button" data-pip-action="unlock">Unlock</button>
+            </div>
+            <div id="pipExpPassErr" class="xp-gate-err"></div>
+          </div>
+        `;
+      }
+
       const charVal = document.getElementById("xpCharVal")?.textContent || "—";
       const rawJobVal = document.getElementById("xpJobVal")?.textContent || ""; const jobVal = (!rawJobVal || rawJobVal === "Detecting IGN...") ? "Ahrex" : rawJobVal;
       const hrVal = document.getElementById("xpHrVal")?.textContent || "0";
@@ -1350,7 +1513,7 @@
       pipWin.document.body.innerHTML = `
         <div class="pip-shell">
           <div class="pip-topbar" style="flex-wrap:wrap;">
-            <span class="pip-title" style="font-size:11px;overflow:hidden;text-overflow:ellipsis;max-width:170px;">GRINDBOT · v59</span>
+            <span class="pip-title" style="font-size:11px;overflow:hidden;text-overflow:ellipsis;max-width:170px;">GRINDBOT · v60</span>
             <div class="pip-tabs">
               <button id="pipGrindTab" class="pip-tab active" type="button" style="white-space:nowrap;">Grind</button>
               <button id="pipExpTab" class="pip-tab" type="button" style="white-space:nowrap;">EXP</button>
@@ -1374,6 +1537,13 @@
         if (act === "scan") document.getElementById("xpScanNowBtn")?.click();
         if (act === "pause") document.getElementById("xpPauseBtn")?.click();
         if (act === "reset") document.getElementById("xpResetBtn")?.click();
+        if (act === "unlock") {
+          const val = pipWin.document.getElementById("pipExpPassInput")?.value || "";
+          if (!attemptExpUnlock(val, "xpPassErr")) {
+            const pErr = pipWin.document.getElementById("pipExpPassErr");
+            if (pErr) pErr.textContent = "Incorrect password (case-sensitive).";
+          }
+        }
       });
     }
 
@@ -2554,7 +2724,7 @@
     }
 
     async function scanXpFrame(forceStart = false) {
-      if (isMacUser) return;
+      if (isMacUser || !isExpUnlocked()) return;
       if (!xpStream || xpBusy || xpVideo.readyState < 2) return;
       if (xpPaused && !forceStart) return;
       xpBusy = true;
@@ -2978,6 +3148,8 @@
     document.getElementById("xpScanSec")?.addEventListener("change", () => { if (xpHudVerified) restartXpLoop(); });
 
 
+
+    syncExpLockUi();
 
     window.grindbotExportGlyphBank = () => JSON.stringify(
       Object.fromEntries(
