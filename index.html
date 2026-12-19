@@ -918,7 +918,7 @@
   </div>
 
   <script>
-    const BUILD_VERSION = "v2026.12.19-split-v63-quota-shield";
+    const BUILD_VERSION = "v2026.12.19-split-v64-toast-hold";
     const VISION_ENDPOINT = "https://l59q0v9z4k.apps.bot-hosting.cloud/ocr-exp";
     const LIVE_JSON_URL = "https://ms-grind-bot-default-rtdb.firebaseio.com/grind_overlay.json";
     const MAP_COLORS = ["#3498DB", "#9B59B6", "#1ABC9C", "#E67E22", "#E74C3C", "#F1C40F", "#2ECC71", "#E91E63"];
@@ -1245,7 +1245,7 @@
     }
 
     const EXP_ACCESS_KEY = "EchoEXP";
-    const EXP_UNLOCK_STORAGE_KEY = "grindbot_exp_unlocked_v63";
+    const EXP_UNLOCK_STORAGE_KEY = "grindbot_exp_unlocked_v64";
     let xpUnlocked = false;
 
     function isExpUnlocked() {
@@ -1379,7 +1379,7 @@
       pipWin.document.body.innerHTML = `
         <div class="pip-shell">
           <div class="pip-topbar" style="flex-wrap:wrap;">
-            <span class="pip-title" style="font-size:11px;overflow:hidden;text-overflow:ellipsis;max-width:170px;">GRINDBOT · v63</span>
+            <span class="pip-title" style="font-size:11px;overflow:hidden;text-overflow:ellipsis;max-width:170px;">GRINDBOT · v64</span>
             <div class="pip-tabs">
               <button id="pipGrindTab" class="pip-tab active" type="button" style="white-space:nowrap;">Grind</button>
               <button id="pipExpTab" class="pip-tab" type="button" style="white-space:nowrap;">EXP</button>
@@ -1401,7 +1401,7 @@
         if (act === "reset") document.getElementById("xpResetBtn")?.click();
         if (act === "unlock") {
           const val = pipWin.document.getElementById("pipExpPassInput")?.value || "";
-          if (!attemptExpUnlock(val, "xpPassErr")) {
+          if (!attemptExpUnlock(val, "pipExpPassErr")) {
             const pErr = pipWin.document.getElementById("pipExpPassErr");
             if (pErr) pErr.textContent = "Incorrect password (case-sensitive).";
           }
@@ -1568,7 +1568,6 @@
     let xpHudVerified = false;
     let xpBadStreak = 0;
 
-    // Quota Shield & Snappy Feel State
     let xpVisionCooldownUntil = 0;
     let xpLastCropHash = null;
     let xpCachedVisionPayload = null;
@@ -1585,6 +1584,9 @@
       lastTickAt: null,
       lastChangeAt: null,
       lastVisionAt: null,
+      displayXpPerHr: 0,
+      displayPctPerHr: 0,
+      lastToastSig: null,
       samples: [],
       _pendingLv: 0,
       _pendingLvCandidate: null,
@@ -1607,8 +1609,7 @@
     }
 
     function looksLikeMapleStoryHud(videoEl, nudgePx = 0) {
-      const W = videoEl.videoWidth;
-      const H = videoEl.videoHeight;
+      const W = videoEl.videoWidth, H = videoEl.videoHeight;
       if (!W || !H || W < 640 || H < 360) return false;
       xpFrameCanvas.width = W;
       xpFrameCanvas.height = H;
@@ -1642,6 +1643,9 @@
         lastTickAt: null,
         lastChangeAt: null,
         lastVisionAt: null,
+        displayXpPerHr: 0,
+        displayPctPerHr: 0,
+        lastToastSig: null,
         samples: [],
         _pendingLv: 0,
         _pendingLvCandidate: null,
@@ -1679,29 +1683,73 @@
       }, 1000);
     }
 
+    function detectExpToastChange(canvas) {
+      const W = canvas.width, H = canvas.height;
+      const tx = Math.round(W * 0.77);
+      const ty = Math.round(H * 0.69);
+      const tw = Math.max(20, Math.round(W * 0.19));
+      const th = Math.max(16, Math.round(H * 0.10));
+
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      const d = ctx.getImageData(tx, ty, tw, th).data;
+      let bright = 0, sumX = 0;
+      for (let y = 0; y < th; y += 2) {
+        for (let x = 0; x < tw; x += 2) {
+          const i = (y * tw + x) * 4;
+          const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+          if (lum > 175) { bright++; sumX += x; }
+        }
+      }
+      const sig = `${Math.round(bright / 6)}:${bright ? Math.round((sumX / bright) / 8) : 0}`;
+      const changed = xpSession.lastToastSig !== null && sig !== xpSession.lastToastSig && bright >= 12;
+      xpSession.lastToastSig = sig;
+      return { bright, changed };
+    }
+
     function renderXpMetrics() {
       const now = Date.now();
       xpSession.samples = xpSession.samples.filter((s) => now - s.t <= 10 * 60 * 1000);
       const rollingExp = xpSession.samples.reduce((acc, s) => acc + s.delta, 0);
       const windowSec = Math.max(1, Math.min(xpSession.activeSec, 10 * 60));
       const hasEstimate = xpSession.activeSec >= 10 && rollingExp > 0;
-      const xpPerHr = hasEstimate ? Math.round((rollingExp / windowSec) * 3600) : 0;
+
+      const rawXpPerHr = hasEstimate ? Math.round((rollingExp / windowSec) * 3600) : 0;
+      const shouldRefreshRate =
+        xpSession.lastVisionAt &&
+        (now - xpSession.lastVisionAt <= 22000 || !xpSession.displayXpPerHr);
+
+      if (rawXpPerHr > 0) {
+        if (!xpSession.displayXpPerHr) {
+          xpSession.displayXpPerHr = rawXpPerHr;
+        } else if (shouldRefreshRate && Math.abs(rawXpPerHr - xpSession.displayXpPerHr) / xpSession.displayXpPerHr < 0.65) {
+          xpSession.displayXpPerHr = Math.round(xpSession.displayXpPerHr * 0.7 + rawXpPerHr * 0.3);
+        }
+      }
+
+      const xpPerHr = xpSession.displayXpPerHr || 0;
       const xpPerMin = Math.round(xpPerHr / 60);
       const sinceScanSec = xpSession.lastVisionAt ? Math.max(0, Math.round((now - xpSession.lastVisionAt) / 1000)) : null;
-      const estTag = xpSession.activeSec < 30 && hasEstimate ? " ~est" : "";
+      const estTag = xpSession.activeSec < 30 && xpPerHr > 0 ? " ~est" : "";
 
       document.getElementById("xpCharVal").textContent = xpSession.level ? `LV. ${xpSession.level}` : "—";
       document.getElementById("xpJobVal").textContent = xpSession.ign || "Detecting IGN...";
       document.getElementById("xpHrVal").textContent = `${xpPerHr.toLocaleString()}${estTag}`;
-      document.getElementById("xpMinVal").textContent = sinceScanSec != null ? `${xpPerMin.toLocaleString()} / min · ${sinceScanSec}s ago` : `${xpPerMin.toLocaleString()} / min`;
-      document.getElementById("xpPctVal").textContent = (xpSession.lastPct != null && xpSession.lastExp != null) ? `Current: ${xpSession.lastPct.toFixed(2)}%` : "Current: —";
+      document.getElementById("xpMinVal").textContent =
+        sinceScanSec != null ? `${xpPerMin.toLocaleString()} / min · ${sinceScanSec}s ago` : `${xpPerMin.toLocaleString()} / min`;
+      document.getElementById("xpPctVal").textContent =
+        xpSession.lastPct != null && xpSession.lastExp != null ? `Current: ${xpSession.lastPct.toFixed(2)}%` : "Current: —";
 
-      if (xpSession.activeSec < 30 && !hasEstimate) {
+      if (xpSession.activeSec < 30 && xpPerHr === 0) {
         document.getElementById("xpPctHrVal").textContent = `Warming up (${Math.max(0, Math.ceil(30 - xpSession.activeSec))}s)`;
       } else if (xpSession.lastPct != null && xpSession.startPct != null) {
         const gainedPct = Math.max(0, xpSession.lastPct - xpSession.startPct);
-        const pctPerHr = gainedPct / Math.max(1 / 3600, xpSession.activeSec / 3600);
-        document.getElementById("xpPctHrVal").textContent = `${pctPerHr.toFixed(2)}%${estTag}`;
+        const rawPctHr = gainedPct / Math.max(1 / 3600, xpSession.activeSec / 3600);
+        if (shouldRefreshRate || !xpSession.displayPctPerHr) {
+          xpSession.displayPctPerHr = xpSession.displayPctPerHr
+            ? xpSession.displayPctPerHr * 0.75 + rawPctHr * 0.25
+            : rawPctHr;
+        }
+        document.getElementById("xpPctHrVal").textContent = `${(xpSession.displayPctPerHr || 0).toFixed(2)}%${estTag}`;
       }
 
       if (xpSession.lastPct != null && xpPerHr > 0 && xpSession.lastExp != null && xpSession.lastPct > 0 && xpSession.lastPct < 100) {
@@ -1997,6 +2045,8 @@
           : (Math.abs(yellowNow.yellowPx - xpPrevYellowEnergy.yellowPx) >= 3 || Math.abs(yellowNow.centroidX - xpPrevYellowEnergy.centroidX) >= 0.6);
         xpPrevYellowEnergy = yellowNow;
 
+        const toast = detectExpToastChange(xpFrameCanvas);
+
         const hudCropX = Math.max(0, Math.round(W * 0.282));
         const hudCropW = Math.min(W - hudCropX, Math.round(W * 0.34));
         const hudCropY = Math.max(0, Math.round(barY + barH * 0.18));
@@ -2004,14 +2054,12 @@
         const { dataUrl: hudDataUrl, strip } = extractRawExpStripDataUrl(hudCropX, hudCropY, hudCropW, hudCropH);
         const cropHash = fastCanvasHash(strip);
 
-        // Reuse cached Vision payload if unchanged within 12s
         if (!forceStart && cropHash === xpLastCropHash && xpCachedVisionPayload && (now - xpCachedVisionAt) < 12000) {
           applyVisionPayload(xpCachedVisionPayload, now, afkMs, true);
           return;
         }
 
-        // Skip duplicate unchanged frames unless forced
-        if (!forceStart && xpSession.lastExp != null && !barMoved && cropHash === xpLastCropHash) {
+        if (!forceStart && xpSession.lastExp != null && !barMoved && !toast.changed && cropHash === xpLastCropHash) {
           if (xpSession.lastTickAt) {
             const dtSec = (now - xpSession.lastTickAt) / 1000;
             xpSession.lastTickAt = now;
@@ -2022,7 +2070,6 @@
           return;
         }
 
-        // Per-client cooldown shield so multi-user traffic doesn't blow quota
         if (!forceStart && now < xpVisionCooldownUntil) {
           renderXpMetrics();
           return;
@@ -2097,7 +2144,7 @@
       xpTimer = setInterval(() => {
         if (document.hidden || xpPaused) return;
         if (xpDebounceTimer) clearTimeout(xpDebounceTimer);
-        xpDebounceTimer = setTimeout(() => scanXpFrame(false), 1200);
+        xpDebounceTimer = setTimeout(() => scanXpFrame(false), 1500);
       }, sec * 1000);
     }
 
