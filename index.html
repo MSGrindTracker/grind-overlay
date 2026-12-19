@@ -791,7 +791,7 @@
   </div>
 
   <script>
-    const BUILD_VERSION = "v2026.12.19-split-v54-locked-vision";
+    const BUILD_VERSION = "v2026.12.19-split-v55-lv-fix";
     const MIN_WIDTH = 1280;
     const MIN_HEIGHT = 720;
     const LIVE_JSON_URL = "https://ms-grind-bot-default-rtdb.firebaseio.com/grind_overlay.json";
@@ -2008,14 +2008,14 @@
       const whiteMask = document.createElement("canvas");
       whiteMask.width = w;
       whiteMask.height = h;
-      const wCtx = whiteMask.getContext("2d");
+      const wCtx = whiteMask.getContext("2d", { willReadFrequently: true });
       const wImg = wCtx.createImageData(w, h);
 
       // Build green [PCT%] mask using relative green dominance (handles SDR/HDR/ultrawide scaling)
       const greenMask = document.createElement("canvas");
       greenMask.width = w;
       greenMask.height = h;
-      const gCtx = greenMask.getContext("2d");
+      const gCtx = greenMask.getContext("2d", { willReadFrequently: true });
       const gImg = gCtx.createImageData(w, h);
 
       const colGreen = new Int32Array(w);
@@ -2510,14 +2510,14 @@
         const expMaskedCanvas = document.getElementById("xpCropExp");
         expMaskedCanvas.width = Math.max(1, Math.round(intW * 4));
         expMaskedCanvas.height = Math.max(1, Math.round(expH * 4));
-        const eCtx = expMaskedCanvas.getContext("2d");
+        const eCtx = expMaskedCanvas.getContext("2d", { willReadFrequently: true });
         eCtx.imageSmoothingEnabled = false;
         eCtx.drawImage(xpFrameCanvas, expX, expY, intW, expH, 0, 0, expMaskedCanvas.width, expMaskedCanvas.height);
 
         const pctMaskedCanvas = document.createElement("canvas");
         pctMaskedCanvas.width = Math.max(1, Math.round(pctW * 5));
         pctMaskedCanvas.height = Math.max(1, Math.round(expH * 5));
-        const pCtx = pctMaskedCanvas.getContext("2d");
+        const pCtx = pctMaskedCanvas.getContext("2d", { willReadFrequently: true });
         pCtx.imageSmoothingEnabled = false;
         pCtx.drawImage(xpFrameCanvas, pctX, expY, pctW, expH, 0, 0, pctMaskedCanvas.width, pctMaskedCanvas.height);
 
@@ -2573,7 +2573,7 @@
           const lvRaw = document.createElement("canvas");
           lvRaw.width = Math.max(1, Math.round(W * 0.032 * 6));
           lvRaw.height = Math.max(1, Math.round(barH * 0.50 * 6));
-          const lrCtx = lvRaw.getContext("2d");
+          const lrCtx = lvRaw.getContext("2d", { willReadFrequently: true });
           lrCtx.imageSmoothingEnabled = false;
           lrCtx.drawImage(xpFrameCanvas, W * 0.288, barY + barH * 0.36, W * 0.032, barH * 0.50, 0, 0, lvRaw.width, lvRaw.height);
           await worker.setParameters({
@@ -2596,11 +2596,28 @@
         const visionEndpoint = "https://l59q0v9z4k.apps.bot-hosting.cloud/ocr-exp";
         if (visionEndpoint) {
           try {
-            const vRead = await readExpViaVisionProxy(visionEndpoint, expX, expY, expW, expH);
-            if (vRead.exp != null) candidates = [vRead.exp, ...candidates.filter((c) => c !== vRead.exp)];
-            if (vRead.pct != null) pct = vRead.pct;
-            if (vRead.level != null) parsedLv = vRead.level;
-            xpLog(`[${BUILD_VERSION}] VISION PROXY -> LV=${vRead.level ?? "null"} | EXP=${vRead.exp ?? "null"} | PCT=${vRead.pct ?? "null"}`);
+            const lvDataUrl = extractRawExpStripDataUrl(W * 0.288, barY + barH * 0.36, W * 0.032, barH * 0.50);
+            const expDataUrl = extractRawExpStripDataUrl(expX, expY, expW, expH);
+            const vRes = await fetch(visionEndpoint, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                image: expDataUrl,
+                levelImage: lvDataUrl,
+                hint: "MapleStory Classic HUD EXP bar and optional orange LV box. Return JSON: {exp: number|null, pct: number|null, level: number|null}",
+              }),
+            });
+            if (!vRes.ok) throw new Error(`Vision HTTP ${vRes.status}`);
+            const payload = await vRes.json();
+            const vExp = Number.isFinite(Number(payload?.exp)) ? Math.round(Number(payload.exp)) : null;
+            const vPct = Number.isFinite(Number(payload?.pct)) ? Number(payload.pct) : null;
+            const vLvRaw = Number(payload?.level);
+            const vLv = Number.isFinite(vLvRaw) && vLvRaw > 0 && vLvRaw <= 250 ? Math.round(vLvRaw) : null;
+            if (vExp != null) candidates = [vExp, ...candidates.filter((c) => c !== vExp)];
+            if (vPct != null) pct = vPct;
+            if (vLv != null) parsedLv = vLv;
+            else if (parsedLv === 28) parsedLv = null; // drop common Tesseract misread on 3440x1440 HUD
+            xpLog(`[${BUILD_VERSION}] VISION PROXY -> LV=${vLv ?? "null"} | EXP=${vExp ?? "null"} | PCT=${vPct ?? "null"}`);
           } catch (vErr) {
             xpLog(`[${BUILD_VERSION}] Vision proxy fallback: ${vErr.message || vErr}`);
           }
