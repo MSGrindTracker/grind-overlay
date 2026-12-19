@@ -791,7 +791,7 @@
   </div>
 
   <script>
-    const BUILD_VERSION = "v2026.12.18-split-v39-glyph-engine";
+    const BUILD_VERSION = "v2026.12.18-split-v40-plug-and-play";
     const MIN_WIDTH = 1280;
     const MIN_HEIGHT = 720;
     const LIVE_JSON_URL = "https://ms-grind-bot-default-rtdb.firebaseio.com/grind_overlay.json";
@@ -1663,6 +1663,9 @@
       document.getElementById("xpPctVal").textContent = "Current: —";
       document.getElementById("xpEtaVal").textContent = "—";
       document.getElementById("xpActiveVal").textContent = "Active: 0m 0s";
+      xpProvisionalBaseline = null;
+      xpConsensusWindow = [];
+      xpPrevYellowEnergy = null;
       xpLog(reason);
     }
 
@@ -2181,6 +2184,127 @@
       return { exp: candidateExp, pct: candidatePct, reason: "single" };
     }
 
+
+    // --- Plug-and-Play Multi-Pass + Yellow-Bar Delta Engine ---
+    let xpPrevYellowEnergy = null;
+    let xpProvisionalBaseline = null; // { exp, pct, count }
+
+    function measureYellowBarEnergy(W, H, barY, barH) {
+      const x0 = Math.max(0, Math.round(W * 0.47));
+      const x1 = Math.min(W, Math.round(W * 0.65));
+      const y0 = Math.max(0, Math.round(barY + barH * 0.62));
+      const y1 = Math.min(H, Math.round(barY + barH * 0.99));
+      const w = Math.max(1, x1 - x0);
+      const h = Math.max(1, y1 - y0);
+      const d = xpFrameCtx.getImageData(x0, y0, w, h).data;
+      let yellowPx = 0;
+      let sumX = 0;
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const i = (y * w + x) * 4;
+          const r = d[i], g = d[i + 1], b = d[i + 2];
+          if (r >= 150 && g >= 140 && b <= 125 && (r - b) >= 40 && (g - b) >= 40) {
+            yellowPx++;
+            sumX += x;
+          }
+        }
+      }
+      return { yellowPx, centroidX: yellowPx ? sumX / yellowPx : 0 };
+    }
+
+    function extractExpCandidatesFromText(rawExp, rawPct) {
+      const candidates = [];
+      const cleaned = String(rawExp || "").trim();
+
+      // 1) Leading comma/dot-grouped integer before any fused percentage tail
+      const leadGroup = cleaned.match(/(\d{1,3}(?:[,\s]\d{3})?)/);
+      if (leadGroup) {
+        const v = parseInt(leadGroup[1].replace(/[^\d]/g, ""), 10);
+        if (Number.isFinite(v) && v > 0) candidates.push(v);
+      }
+
+      // 2) First 5-7 digit run (handles missing/shifted comma)
+      const runs = cleaned.match(/\d{5,7}/g) || [];
+      for (const r of runs) {
+        const v = parseInt(r, 10);
+        if (Number.isFinite(v) && v > 0 && !candidates.includes(v)) candidates.push(v);
+      }
+
+      // Extract percentage from PCT_G first, then bracketed/tail digits in EXP_W
+      let pct = null;
+      const pctGMatch = String(rawPct || "").match(/(\d{1,3}(?:[.,]\d{1,2})?)\s*%?/);
+      if (pctGMatch) {
+        const p = parseFloat(pctGMatch[1].replace(",", "."));
+        if (Number.isFinite(p) && p >= 0 && p <= 100) pct = p;
+      }
+      if (pct == null) {
+        const pctBracket = cleaned.match(/\[?(\d{1,2}(?:[.,]\d{1,2}))\s*%?\]?$/);
+        if (pctBracket) {
+          const p = parseFloat(pctBracket[1].replace(",", "."));
+          if (Number.isFinite(p) && p >= 0 && p <= 100) pct = p;
+        }
+      }
+      if (pct == null && leadGroup) {
+        const tail = cleaned.slice(leadGroup.index + leadGroup[0].length).replace(/[^\d]/g, "");
+        if (tail.length >= 4) {
+          const p = parseFloat(`${tail.slice(0, 2)}.${tail.slice(2, 4)}`);
+          if (Number.isFinite(p) && p >= 0 && p <= 100) pct = p;
+        }
+      }
+
+      return { candidates, pct };
+    }
+
+    function pickBestExpWithConsensus(candidates, pct, lastExp, barMoved) {
+      if (!candidates.length) return { exp: null, mode: "none" };
+
+      // If we have a locked baseline, prefer the candidate closest to lastExp within a sane step
+      if (lastExp != null) {
+        // Check 2-of-3 consensus window first
+        const closeWindow = xpConsensusWindow
+          .filter((item) => Math.abs(item.exp - lastExp) <= 500_000)
+          .map((item) => item.exp);
+
+        let best = null;
+        for (const c of candidates) {
+          const diff = c - lastExp;
+          // Reject obvious 10x/0.1x scale-shift unless pct moved dramatically or bar wrapped
+          const ratio = c / Math.max(1, lastExp);
+          const scaleShift = ratio > 4.5 || ratio < 0.22;
+          if (scaleShift) continue;
+
+          // Score: prefer positive small deltas when bar moved, or 0 when bar is flat
+          let score = -Math.abs(diff);
+          if (barMoved && diff > 0 && diff < 250_000) score += 100_000;
+          if (!barMoved && diff === 0) score += 100_000;
+          if (!best || score > best.score) best = { exp: c, score };
+        }
+        if (best) {
+          xpConsensusWindow.push({ exp: best.exp, pct, t: Date.now() });
+          if (xpConsensusWindow.length > 3) xpConsensusWindow.shift();
+          return { exp: best.exp, mode: "anchored" };
+        }
+        return { exp: null, mode: "scale-rejected" };
+      }
+
+      // Provisional baseline: require 2-tick magnitude agreement before locking lastExp
+      const primary = candidates[0];
+      if (!xpProvisionalBaseline) {
+        xpProvisionalBaseline = { exp: primary, pct, count: 1 };
+        return { exp: null, mode: "provisional-1" };
+      }
+      const ratio = primary / Math.max(1, xpProvisionalBaseline.exp);
+      if (ratio >= 0.85 && ratio <= 1.25) {
+        const locked = Math.min(primary, xpProvisionalBaseline.exp);
+        xpProvisionalBaseline = null;
+        xpConsensusWindow = [{ exp: locked, pct, t: Date.now() }];
+        return { exp: locked, mode: "provisional-locked" };
+      }
+      // If the new candidate is smaller (e.g. first tick was fused with pct), adopt it as new provisional
+      xpProvisionalBaseline = { exp: primary, pct, count: 1 };
+      return { exp: null, mode: "provisional-reset" };
+    }
+
     async function scanXpFrame(forceStart = false) {
       if (isMacUser) return;
       if (!xpStream || xpBusy || xpVideo.readyState < 2) return;
@@ -2261,42 +2385,44 @@
         const lvMatch = rawLv.match(/\b(\d{1,3})\b/);
         const parsedLv = lvMatch ? parseInt(lvMatch[1], 10) : null;
         const parsedIgn = rawIgn.replace(/[^A-Za-z0-9]/g, "").slice(0, 16) || null;
-        // EXP is formatted with a single thousands separator (e.g. "243,205");
-        // do NOT allow {1,2} to match fused pct digits like "243,205222363".
-        const groupedExp = rawExp.match(/\b(\d{1,3}[,.]\d{3})(?![,.]?\d{3})/);
-        const expDigits = groupedExp
-          ? groupedExp[1].replace(/[^\d]/g, "")
-          : rawExp.replace(/[^\d]/g, "").slice(0, 7);
-        const ocrExp = expDigits ? parseInt(expDigits, 10) : null;
+        const yellowNow = measureYellowBarEnergy(W, H, barY, barH);
+        const barMoved = xpPrevYellowEnergy == null
+          ? true
+          : (Math.abs(yellowNow.yellowPx - xpPrevYellowEnergy.yellowPx) >= 6 ||
+             Math.abs(yellowNow.centroidX - xpPrevYellowEnergy.centroidX) >= 1.2);
+        xpPrevYellowEnergy = yellowNow;
 
-        // Fallback pct from EXP_W if PCT_G is blank (e.g. "243,205222363" -> 22.36%)
-        let pct = null;
-        const pctMatch = rawPct.match(/(\d{1,3}(?:[.,]\d{1,2})?)\s*%?/);
-        if (pctMatch) {
-          pct = parseFloat(pctMatch[1].replace(",", "."));
-        } else if (groupedExp) {
-          const tail = rawExp.slice(groupedExp.index + groupedExp[0].length).replace(/[^\d]/g, "");
-          if (tail.length >= 3) {
-            const pctStr = `${tail.slice(0, 2)}.${tail.slice(-2)}`;
-            const parsedTailPct = parseFloat(pctStr);
-            if (Number.isFinite(parsedTailPct) && parsedTailPct >= 0 && parsedTailPct <= 100) {
-              pct = parsedTailPct;
-            }
+        const { candidates, pct } = extractExpCandidatesFromText(rawExp, rawPct);
+
+        // Also run a second quick pass on the raw inverted crop when primary candidate is ambiguous
+        let allCandidates = [...candidates];
+        if (allCandidates.length === 0 || (xpSession.lastExp == null && String(allCandidates[0]).length > 7)) {
+          const altCanvas = prepXpCrop(expRect.expX, expRect.expY, expRect.expW, expRect.expH, document.createElement("canvas"), 4);
+          await worker.setParameters({
+            tessedit_pageseg_mode: Tesseract.PSM.SINGLE_LINE,
+            tessedit_char_whitelist: "0123456789,",
+          });
+          const altRes = await worker.recognize(altCanvas);
+          const altParsed = extractExpCandidatesFromText((altRes.data.text || "").trim(), rawPct);
+          for (const c of altParsed.candidates) {
+            if (!allCandidates.includes(c)) allCandidates.push(c);
           }
         }
 
-        // Connected-component glyph matching on the white EXP mask (no external script)
+        // Connected-component glyph matching as an additional candidate (never hardcoded to 6 digits)
         const { boxes: glyphBoxes, ink: glyphInk, w: glyphW } = extractGlyphBoxesFromMask(expMaskedCanvas);
         const glyphExp = matchGlyphTemplates(glyphBoxes, glyphInk, glyphW);
-        if (ocrExp != null && String(ocrExp).length <= 7) {
-          learnGlyphTemplates(rawExp, expDigits, glyphBoxes, glyphInk, glyphW);
+        if (glyphExp != null && !allCandidates.includes(glyphExp)) {
+          allCandidates.push(glyphExp);
         }
-        const rawCandidateExp = (glyphExp != null && xpSession.lastExp != null && Math.abs(glyphExp - xpSession.lastExp) <= 50000)
-          ? glyphExp
-          : ocrExp;
-        const { exp, reason: consReason } = consensusExp(rawCandidateExp, pct, xpSession.lastExp);
-        if (glyphExp != null && glyphExp !== ocrExp) {
-          xpLog(`[${BUILD_VERSION}] GLYPH-MATCH override: OCR=${ocrExp} -> GLYPH=${glyphExp} (${consReason})`);
+        if (allCandidates.length && String(allCandidates[0]).length <= 7) {
+          learnGlyphTemplates(rawExp, String(allCandidates[0]), glyphBoxes, glyphInk, glyphW);
+        }
+
+        const picked = pickBestExpWithConsensus(allCandidates, pct, xpSession.lastExp, barMoved);
+        const exp = picked.exp;
+        if (picked.mode && picked.mode.startsWith("provisional")) {
+          xpLog(`[${BUILD_VERSION}] ${picked.mode} (candidates=${allCandidates.join(",")}, barMoved=${barMoved})`);
         }
 
         const expStats = canvasStats(expMaskedCanvas);
