@@ -766,10 +766,16 @@
       </div>
 
       <div class="section">
-        <div class="section-title">LIVE CAPTURE PREVIEW (FULL SHARED WINDOW)</div>
-        <div style="background: var(--card); border-radius: 8px; padding: 8px;">
+        <div class="section-title">1:1 HUD BAR ZOOM (RAW SOURCE PIXELS — NO DOWNSCALING)</div>
+        <div style="background: var(--card); border-radius: 8px; padding: 8px; margin-bottom: 10px;">
           <div id="xpPreviewStats" class="lbl" style="font-size: 11px; color: var(--muted); margin-bottom: 6px;">Waiting for share...</div>
-          <canvas id="xpFullPreview" style="width: 100%; height: auto; display: block; border-radius: 4px; background: #000;"></canvas>
+          <div style="overflow-x: auto; background: #000; border-radius: 4px;">
+            <canvas id="xpHudZoom" style="display: block; image-rendering: pixelated;"></canvas>
+          </div>
+        </div>
+        <div class="section-title">LIVE CAPTURE PREVIEW (FULL SHARED WINDOW)</div>
+        <div style="background: var(--card); border-radius: 8px; padding: 8px; overflow: auto; max-height: 520px;">
+          <canvas id="xpFullPreview" style="display: block; border-radius: 4px; background: #000;"></canvas>
         </div>
         <div style="display:none;">
           <canvas id="xpCropLv"></canvas>
@@ -786,7 +792,7 @@
   </div>
 
   <script>
-    const BUILD_VERSION = "v2026.12.18-split-v10";
+    const BUILD_VERSION = "v2026.12.18-split-v11";
     const MIN_WIDTH = 1280;
     const MIN_HEIGHT = 720;
     const LIVE_JSON_URL = "https://ms-grind-bot-default-rtdb.firebaseio.com/grind_overlay.json";
@@ -1709,9 +1715,11 @@
     function startXpPreviewLoop() {
       stopXpPreviewLoop();
       const previewCanvas = document.getElementById("xpFullPreview");
+      const hudZoomCanvas = document.getElementById("xpHudZoom");
       const statsEl = document.getElementById("xpPreviewStats");
       if (!previewCanvas) return;
       const pCtx = previewCanvas.getContext("2d", { willReadFrequently: true });
+      const hCtx = hudZoomCanvas ? hudZoomCanvas.getContext("2d", { willReadFrequently: true }) : null;
 
       const tick = () => {
         if (!xpStream) {
@@ -1721,18 +1729,52 @@
         if (xpVideo.readyState >= 2 && xpVideo.videoWidth > 0 && xpVideo.videoHeight > 0) {
           const W = xpVideo.videoWidth;
           const H = xpVideo.videoHeight;
-          const maxW = 960;
-          const scale = W > maxW ? maxW / W : 1;
-          const pw = Math.max(1, Math.round(W * scale));
-          const ph = Math.max(1, Math.round(H * scale));
-          if (previewCanvas.width !== pw || previewCanvas.height !== ph) {
-            previewCanvas.width = pw;
-            previewCanvas.height = ph;
-          }
           const crisp = Boolean(document.getElementById("xpCrispPreview")?.checked);
-          pCtx.imageSmoothingEnabled = !crisp;
-          previewCanvas.style.imageRendering = crisp ? "pixelated" : "auto";
-          pCtx.drawImage(xpVideo, 0, 0, pw, ph);
+          const nudge = Number(document.getElementById("xpHudNudge")?.value || 0);
+
+          // Full preview: 1:1 native pixels when Crisp Preview is checked, otherwise fit-width
+          if (crisp) {
+            if (previewCanvas.width !== W || previewCanvas.height !== H) {
+              previewCanvas.width = W;
+              previewCanvas.height = H;
+            }
+            previewCanvas.style.width = `${W}px`;
+            previewCanvas.style.height = `${H}px`;
+            previewCanvas.style.imageRendering = "pixelated";
+            pCtx.imageSmoothingEnabled = false;
+            pCtx.drawImage(xpVideo, 0, 0, W, H);
+          } else {
+            const maxW = 960;
+            const scale = W > maxW ? maxW / W : 1;
+            const pw = Math.max(1, Math.round(W * scale));
+            const ph = Math.max(1, Math.round(H * scale));
+            if (previewCanvas.width !== pw || previewCanvas.height !== ph) {
+              previewCanvas.width = pw;
+              previewCanvas.height = ph;
+            }
+            previewCanvas.style.width = "100%";
+            previewCanvas.style.height = "auto";
+            previewCanvas.style.imageRendering = "auto";
+            pCtx.imageSmoothingEnabled = true;
+            pCtx.drawImage(xpVideo, 0, 0, pw, ph);
+          }
+
+          // Dedicated 1:1 raw bottom HUD bar zoom strip
+          if (hudZoomCanvas && hCtx) {
+            const barH = Math.max(24, Math.round(H * 0.056));
+            const barY = Math.max(0, H - barH - Math.round(H * 0.004) + nudge);
+            const cropX = Math.max(0, Math.round(W * 0.24));
+            const cropW = Math.min(W - cropX, Math.round(W * 0.52));
+            const zoom = 2;
+            const zw = Math.max(1, cropW * zoom);
+            const zh = Math.max(1, barH * zoom);
+            if (hudZoomCanvas.width !== zw || hudZoomCanvas.height !== zh) {
+              hudZoomCanvas.width = zw;
+              hudZoomCanvas.height = zh;
+            }
+            hCtx.imageSmoothingEnabled = false;
+            hCtx.drawImage(xpVideo, cropX, barY, cropW, barH, 0, 0, zw, zh);
+          }
 
           const now = Date.now();
           if (statsEl && now - xpLastStatsAt >= 500) {
@@ -1740,7 +1782,7 @@
             const st = canvasStats(previewCanvas);
             const stateTxt = st.max < 15 && st.nonZeroRatio < 0.01 ? "BLACK FRAME" : "LIVE SIGNAL";
             const stateColor = stateTxt === "BLACK FRAME" ? "#e74c3c" : "#2ecc71";
-            statsEl.innerHTML = `<strong style="color:${stateColor};">${stateTxt}</strong> · ${W}×${H} · maxLum=${st.max.toFixed(0)} · mean=${st.mean.toFixed(1)} · nonBlack=${(st.nonZeroRatio * 100).toFixed(1)}%`;
+            statsEl.innerHTML = `<strong style="color:${stateColor};">${stateTxt}</strong> · ${W}×${H} · maxLum=${st.max.toFixed(0)} · mean=${st.mean.toFixed(1)} · nonBlack=${(st.nonZeroRatio * 100).toFixed(1)}% · ${crisp ? "1:1 native pixels" : "fit-width"}`;
           }
         }
         xpPreviewRaf = requestAnimationFrame(tick);
