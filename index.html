@@ -791,7 +791,7 @@
   </div>
 
   <script>
-    const BUILD_VERSION = "v2026.12.18-split-v12";
+    const BUILD_VERSION = "v2026.12.18-split-v13";
     const MIN_WIDTH = 1280;
     const MIN_HEIGHT = 720;
     const LIVE_JSON_URL = "https://ms-grind-bot-default-rtdb.firebaseio.com/grind_overlay.json";
@@ -1787,9 +1787,9 @@
               hCtx.font = "bold 11px monospace";
               hCtx.fillText(label, bx, Math.max(11, by - 3));
             };
-            drawBox(W * 0.289, barY + barH * 0.30, W * 0.025, barH * 0.42, "#f5b041", "LV");
-            drawBox(W * 0.318, barY + barH * 0.50, W * 0.068, barH * 0.40, "#3498db", "IGN");
-            drawBox(W * 0.542, barY + barH * 0.14, W * 0.088, barH * 0.36, "#2ecc71", "EXP");
+            drawBox(W * 0.292, barY + barH * 0.42, W * 0.021, barH * 0.38, "#f5b041", "LV");
+            drawBox(W * 0.316, barY + barH * 0.54, W * 0.064, barH * 0.36, "#3498db", "IGN");
+            drawBox(W * 0.538, barY + barH * 0.34, W * 0.068, barH * 0.32, "#2ecc71", "EXP");
           }
 
           const now = Date.now();
@@ -1839,12 +1839,12 @@
         const barH = Math.max(24, Math.round(H * 0.056));
         const barY = Math.max(0, H - barH - Math.round(H * 0.004) + nudge);
 
-        // Level: just the white digits inside the orange box ("58")
-        const lvCanvas = prepXpCrop(W * 0.289, barY + barH * 0.30, W * 0.025, barH * 0.42, document.getElementById("xpCropLv"), 4);
+        // Level: white digits inside the orange square ("58")
+        const lvCanvas = prepXpCrop(W * 0.292, barY + barH * 0.42, W * 0.021, barH * 0.38, document.getElementById("xpCropLv"), 4);
         // IGN: bottom line only ("Ahrex"), skipping "Bandit" above it
-        const ignCanvas = prepXpCrop(W * 0.318, barY + barH * 0.50, W * 0.068, barH * 0.40, document.getElementById("xpCropIgn"), 3);
-        // EXP & %: top line only ("236,607[21.76%]"), skipping "EXP." label and yellow bar below
-        const expCanvas = prepXpCrop(W * 0.542, barY + barH * 0.14, W * 0.088, barH * 0.36, document.getElementById("xpCropExp"), 3);
+        const ignCanvas = prepXpCrop(W * 0.316, barY + barH * 0.54, W * 0.064, barH * 0.36, document.getElementById("xpCropIgn"), 3);
+        // EXP & %: top line only ("236,607[21.76%]"), stopping left of the red Cash Shop button
+        const expCanvas = prepXpCrop(W * 0.538, barY + barH * 0.34, W * 0.068, barH * 0.32, document.getElementById("xpCropExp"), 3);
 
         const worker = await ensureXpWorker();
         const [lvRes, ignRes, expRes] = await Promise.all([
