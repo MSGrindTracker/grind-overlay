@@ -791,7 +791,7 @@
   </div>
 
   <script>
-    const BUILD_VERSION = "v2026.12.18-split-v25";
+    const BUILD_VERSION = "v2026.12.18-split-v26";
     const MIN_WIDTH = 1280;
     const MIN_HEIGHT = 720;
     const LIVE_JSON_URL = "https://ms-grind-bot-default-rtdb.firebaseio.com/grind_overlay.json";
@@ -1822,7 +1822,7 @@
             };
             drawBox(W * 0.292, barY + barH * 0.42, W * 0.021, barH * 0.38, "#f5b041", "LV");
             drawBox(W * 0.315, barY + barH * 0.62, W * 0.056, barH * 0.32, "#3498db", "IGN");
-            drawBox(W * 0.538, barY + barH * 0.28, W * 0.056, barH * 0.28, "#2ecc71", "EXP");
+            drawBox(W * 0.538, barY + barH * 0.31, W * 0.056, barH * 0.30, "#2ecc71", "EXP");
           }
 
           const now = Date.now();
@@ -1879,9 +1879,9 @@
         // EXP (shifted up & left to clear yellow EXP bar and right border)
         // Slightly wider EXP box so millions-range EXP (e.g. 12,345,678) doesn't clip
         const expX = W * 0.538;
-        const expY = barY + barH * 0.28;
+        const expY = barY + barH * 0.31;
         const expW = W * 0.056;
-        const expH = barH * 0.28;
+        const expH = barH * 0.30;
         // Split green box with a small guard gap so the '[' bracket never bleeds into EXP or PCT
         const expSplit = 0.49;
         const pctStart = 0.54;
