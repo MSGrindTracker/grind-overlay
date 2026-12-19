@@ -791,7 +791,7 @@
   </div>
 
   <script>
-    const BUILD_VERSION = "v2026.12.18-split-v29";
+    const BUILD_VERSION = "v2026.12.18-split-v30";
     const MIN_WIDTH = 1280;
     const MIN_HEIGHT = 720;
     const LIVE_JSON_URL = "https://ms-grind-bot-default-rtdb.firebaseio.com/grind_overlay.json";
@@ -1586,36 +1586,34 @@
 
     function parseXpReadout(rawText) {
       let raw = String(rawText || "").trim();
-      // Remove stray leading/trailing brackets
-      raw = raw.replace(/^\[+|\]+$/g, " ").trim();
 
-      // Extract percentage like "22.25%" or "22 25%" even if trailing '[' leaked in
+      // Extract percentage near '%' or inside brackets if present
       let pct = null;
-      const pctMatch = raw.match(/(\d{1,3})(?:[.,]\s*|\s+)(\d{1,2})\s*%?/);
+      const pctMatch = raw.match(/\[?\s*(\d{1,3}(?:[.,\s]\d{1,2})?)\s*%/) || raw.match(/(\d{1,2})\s+%\s*\[?$/);
       if (pctMatch) {
-        const candidate = parseFloat(`${pctMatch[1]}.${pctMatch[2]}`);
+        const normPct = pctMatch[1].replace(/\s+/g, ".").replace(",", ".");
+        const candidate = parseFloat(normPct);
         if (Number.isFinite(candidate) && candidate >= 0 && candidate <= 100) {
           pct = candidate;
         }
       }
 
-      // Remove the percentage portion so it cannot fuse onto EXP
-      const withoutPct = raw
-        .replace(/\[[^\]]*$/g, " ")
-        .replace(/\d{1,3}(?:[.,]\s*|\s+)\d{1,2}\s*%?\s*\[?\s*$/g, " ")
-        .trim();
+      // Anchor on the EXP prefix and slice before any '[' bracket so fused trailing digits don't attach
+      const expPrefixMatch = raw.match(/^(?:exp\.?\s*)?([^\[]+)/i);
+      let head = (expPrefixMatch ? expPrefixMatch[1] : raw).trim();
 
-      // Prefer a formatted thousands group like "241,925" or "241.925" (6-9 digits with separator)
-      const groupedMatch = withoutPct.match(/\b(\d{1,3}(?:[,.]\d{3}){1,2})\b/);
+      // If OCR fused a trailing percentage token onto the number (e.g. "241.925022 25%"), cut at whitespace
+      const firstToken = head.split(/\s+/)[0] || head;
+
+      // Prefer an explicit 1-3.333 or 1-3,333 group at the start of the token
+      const groupedMatch = firstToken.match(/^(\d{1,3}(?:[,.]\d{3}){1,2})/);
       if (groupedMatch) {
         const exp = parseInt(groupedMatch[1].replace(/[^\d]/g, ""), 10);
         if (Number.isFinite(exp) && exp > 0) return { exp, pct };
       }
 
-      // Fallback: first contiguous digit run (capped at 9 digits to avoid pct bleed)
-      const nums = withoutPct.match(/\d[\d,.\s]{2,}/g);
-      if (!nums) return { exp: null, pct };
-      const digits = nums[0].replace(/[^\d]/g, "").slice(0, 9);
+      // Fallback: strip non-digits and cap at 7 digits to avoid fused bracket/pct bleed
+      const digits = firstToken.replace(/[^\d]/g, "").slice(0, 7);
       const exp = digits ? parseInt(digits, 10) : null;
       return { exp: Number.isFinite(exp) && exp > 0 ? exp : null, pct };
     }
@@ -1986,8 +1984,11 @@
             const pctMoved = (pct != null && xpSession.lastPct != null) ? (pct - xpSession.lastPct) : null;
             const smallNoisyJump = delta > 0 && delta < 25 && pctMoved !== null && Math.abs(pctMoved) < 0.001;
             const hugePctMismatch = pctMoved !== null && pctMoved < -0.5;
+            const prevDigits = String(xpSession.lastExp).length;
+            const nextDigits = String(exp).length;
+            const digitJump = Math.abs(nextDigits - prevDigits) > 1;
             const tenXGlitch = xpSession.lastExp > 0 && exp >= xpSession.lastExp * 8 && (pctMoved === null || Math.abs(pctMoved) < 0.05);
-            if (delta > 0 && delta < 5_000_000 && !smallNoisyJump && !hugePctMismatch && !tenXGlitch) {
+            if (delta > 0 && delta < 5_000_000 && !smallNoisyJump && !hugePctMismatch && !tenXGlitch && !digitJump) {
               xpSession.lastExp = exp;
               xpSession.lastChangeAt = now;
               xpSession.samples.push({ t: now, delta });
