@@ -737,7 +737,6 @@
         <label>Scan Every (s): <input id="xpScanSec" type="number" min="3" max="60" value="10" /></label>
         <label>AFK Auto-Pause (s): <input id="xpAfkSec" type="number" min="30" max="900" value="180" /></label>
         <label>HUD Bottom Nudge (px): <input id="xpHudNudge" type="number" min="-120" max="120" value="0" /></label>
-        <label>OCR Threshold: <input id="xpLumThresh" type="number" min="40" max="240" value="145" /></label>
         <label><input id="xpForceTrack" type="checkbox" /> Force Track (Bypass HUD Gate)</label>
         <label><input id="xpCrispPreview" type="checkbox" checked /> Crisp Preview</label>
       </div>
@@ -792,7 +791,7 @@
   </div>
 
   <script>
-    const BUILD_VERSION = "v2026.12.18-split-v11";
+    const BUILD_VERSION = "v2026.12.18-split-v12";
     const MIN_WIDTH = 1280;
     const MIN_HEIGHT = 720;
     const LIVE_JSON_URL = "https://ms-grind-bot-default-rtdb.firebaseio.com/grind_overlay.json";
@@ -1563,7 +1562,7 @@
       const d = img.data;
       for (let i = 0; i < d.length; i += 4) {
         const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-        const thresh = Number(document.getElementById("xpLumThresh")?.value || 145);
+        const thresh = 180;
         const v = lum > thresh ? 255 : 0;
         d[i] = d[i + 1] = d[i + 2] = v;
       }
@@ -1774,6 +1773,23 @@
             }
             hCtx.imageSmoothingEnabled = false;
             hCtx.drawImage(xpVideo, cropX, barY, cropW, barH, 0, 0, zw, zh);
+
+            // Overlay exact OCR crop boxes on the 2x zoom strip for visual verification
+            const drawBox = (rx, ry, rw, rh, color, label) => {
+              const bx = Math.round((rx - cropX) * zoom);
+              const by = Math.round((ry - barY) * zoom);
+              const bw = Math.round(rw * zoom);
+              const bh = Math.round(rh * zoom);
+              hCtx.strokeStyle = color;
+              hCtx.lineWidth = 2;
+              hCtx.strokeRect(bx, by, bw, bh);
+              hCtx.fillStyle = color;
+              hCtx.font = "bold 11px monospace";
+              hCtx.fillText(label, bx, Math.max(11, by - 3));
+            };
+            drawBox(W * 0.289, barY + barH * 0.30, W * 0.025, barH * 0.42, "#f5b041", "LV");
+            drawBox(W * 0.318, barY + barH * 0.50, W * 0.068, barH * 0.40, "#3498db", "IGN");
+            drawBox(W * 0.542, barY + barH * 0.14, W * 0.088, barH * 0.36, "#2ecc71", "EXP");
           }
 
           const now = Date.now();
@@ -1823,9 +1839,12 @@
         const barH = Math.max(24, Math.round(H * 0.056));
         const barY = Math.max(0, H - barH - Math.round(H * 0.004) + nudge);
 
-        const lvCanvas = prepXpCrop(W * 0.256, barY, W * 0.068, barH, document.getElementById("xpCropLv"), 3);
-        const ignCanvas = prepXpCrop(W * 0.324, barY, W * 0.068, barH, document.getElementById("xpCropIgn"), 3);
-        const expCanvas = prepXpCrop(W * 0.528, barY, W * 0.088, barH, document.getElementById("xpCropExp"), 3);
+        // Level: just the white digits inside the orange box ("58")
+        const lvCanvas = prepXpCrop(W * 0.289, barY + barH * 0.30, W * 0.025, barH * 0.42, document.getElementById("xpCropLv"), 4);
+        // IGN: bottom line only ("Ahrex"), skipping "Bandit" above it
+        const ignCanvas = prepXpCrop(W * 0.318, barY + barH * 0.50, W * 0.068, barH * 0.40, document.getElementById("xpCropIgn"), 3);
+        // EXP & %: top line only ("236,607[21.76%]"), skipping "EXP." label and yellow bar below
+        const expCanvas = prepXpCrop(W * 0.542, barY + barH * 0.14, W * 0.088, barH * 0.36, document.getElementById("xpCropExp"), 3);
 
         const worker = await ensureXpWorker();
         const [lvRes, ignRes, expRes] = await Promise.all([
