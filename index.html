@@ -738,7 +738,7 @@
         <label>AFK Auto-Pause (s): <input id="xpAfkSec" type="number" min="30" max="900" value="180" /></label>
         <label>HUD Bottom Nudge (px): <input id="xpHudNudge" type="number" min="-120" max="120" value="0" /></label>
         <label><input id="xpForceTrack" type="checkbox" /> Force Track (Bypass HUD Gate)</label>
-        <label><input id="xpCrispPreview" type="checkbox" checked /> Crisp Preview</label>
+        <label><input id="xpCrispPreview" type="checkbox" checked /> Crisp Preview</label> <label>Vision API (optional): <input id="xpVisionUrl" type="text" placeholder="https://.../ocr-exp" style="width:190px;" /></label>
       </div>
 
       <div class="xp-grid">
@@ -791,7 +791,7 @@
   </div>
 
   <script>
-    const BUILD_VERSION = "v2026.12.18-split-v48-exact-crops";
+    const BUILD_VERSION = "v2026.12.18-split-v51-vision-hybrid";
     const MIN_WIDTH = 1280;
     const MIN_HEIGHT = 720;
     const LIVE_JSON_URL = "https://ms-grind-bot-default-rtdb.firebaseio.com/grind_overlay.json";
@@ -1651,11 +1651,14 @@
         ign: null,
         level: null,
         lastExp: null,
+        startPct: null,
         lastPct: null,
         activeSec: 0,
         lastTickAt: null,
         lastChangeAt: null,
         samples: [],
+        _pendingLv: 0,
+        _pendingLvCandidate: null,
       };
       document.getElementById("xpCharVal").textContent = "—";
       document.getElementById("xpHrVal").textContent = "0";
@@ -1675,7 +1678,7 @@
       xpSession.samples = xpSession.samples.filter((s) => now - s.t <= 10 * 60 * 1000);
       const rollingExp = xpSession.samples.reduce((acc, s) => acc + s.delta, 0);
       const windowSec = Math.max(1, Math.min(xpSession.activeSec, 10 * 60));
-      const xpPerHr = xpSession.activeSec >= 15 ? Math.round((rollingExp / windowSec) * 3600) : 0;
+      const xpPerHr = (xpSession.activeSec >= 10 && rollingExp > 0) ? Math.round((rollingExp / windowSec) * 3600) : 0;
       const xpPerMin = Math.round(xpPerHr / 60);
 
       document.getElementById("xpCharVal").textContent = xpSession.level ? `LV. ${xpSession.level}` : "—";
@@ -2390,6 +2393,66 @@
       return { exp: null, mode: "provisional-reset" };
     }
 
+
+    // --- Vision-Grade EXP Reader (Proxy VLM when configured + Raw NCC Anchor Fallback) ---
+    function extractRawExpStripDataUrl(expX, expY, expW, expH) {
+      const padX = 10;
+      const padY = 4;
+      const sx = Math.max(0, Math.round(expX - padX));
+      const sy = Math.max(0, Math.round(expY - padY));
+      const sw = Math.min(xpFrameCanvas.width - sx, Math.max(20, Math.round(expW + padX * 2)));
+      const sh = Math.min(xpFrameCanvas.height - sy, Math.max(12, Math.round(expH + padY * 2)));
+      const strip = document.createElement("canvas");
+      strip.width = sw * 3;
+      strip.height = sh * 3;
+      const ctx = strip.getContext("2d");
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(xpFrameCanvas, sx, sy, sw, sh, 0, 0, strip.width, strip.height);
+      return strip.toDataURL("image/png");
+    }
+
+    async function readExpViaVisionProxy(endpoint, expX, expY, expW, expH) {
+      const dataUrl = extractRawExpStripDataUrl(expX, expY, expW, expH);
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          image: dataUrl,
+          hint: "MapleStory Classic HUD EXP bar. Return JSON: {exp: number|null, pct: number|null, level: number|null}",
+        }),
+      });
+      if (!res.ok) throw new Error(`Vision HTTP ${res.status}`);
+      const payload = await res.json();
+      const exp = Number.isFinite(Number(payload?.exp)) ? Math.round(Number(payload.exp)) : null;
+      const pct = Number.isFinite(Number(payload?.pct)) ? Number(payload.pct) : null;
+      const level = Number.isFinite(Number(payload?.level)) ? Math.round(Number(payload.level)) : null;
+      return { exp, pct, level };
+    }
+
+    function detectBracketSplitX(expX, expY, expW, expH) {
+      const x = Math.max(0, Math.round(expX));
+      const y = Math.max(0, Math.round(expY));
+      const w = Math.max(20, Math.round(expW));
+      const h = Math.max(8, Math.round(expH));
+      const img = xpFrameCtx.getImageData(x, y, w, h).data;
+      // Find the sharpest vertical transition into green '[' bracket after 50% width
+      let bestX = Math.round(w * 0.64);
+      let bestScore = -1;
+      for (let cx = Math.round(w * 0.50); cx < w - 6; cx++) {
+        let greenScore = 0;
+        for (let ry = 0; ry < h; ry++) {
+          const i = (ry * w + cx) * 4;
+          const r = img[i], g = img[i + 1], b = img[i + 2];
+          if (g > r + 14 && g > b + 14 && g > 95) greenScore++;
+        }
+        if (greenScore > bestScore) {
+          bestScore = greenScore;
+          bestX = cx;
+        }
+      }
+      return bestScore >= 3 ? Math.max(16, bestX - 2) : Math.round(w * 0.64);
+    }
+
     async function scanXpFrame(forceStart = false) {
       if (isMacUser) return;
       if (!xpStream || xpBusy || xpVideo.readyState < 2) return;
@@ -2428,13 +2491,35 @@
         // IGN: bottom line only ("Ahrex"), nudged down to clear "Bandit" above it
         const ignCanvas = prepXpCrop(W * 0.315, barY + barH * 0.62, W * 0.056, barH * 0.32, document.getElementById("xpCropIgn"), 4);
         // Color-masked EXP/PCT extraction: white pixels = EXP integer, green pixels = [PCT%]
-        const expRect = findExpBarLandmark(W, H, barY, barH, nudge);
-        if (expRect.fallback) {
-          xpLog(`[${BUILD_VERSION}] EXP. landmark fallback at x=${Math.round(expRect.expX)} (${W}x${H}).`);
-        }
-        const { expMaskedCanvas, pctMaskedCanvas } = buildColorMaskedExpCanvases(
-          expRect.expX, expRect.expY, expRect.expW, expRect.expH, 5
-        );
+        const baseExpRect = getAspectAdjustedExpRect(W, H, nudge);
+        const barBox = findYellowExpBarBox(W, H, barY, barH);
+        const expX = barBox ? Math.max(0, barBox.leftX - Math.round(W * 0.002)) : baseExpRect.expX;
+        const expW = barBox
+          ? Math.max(95, Math.min(W - expX, (barBox.rightX - barBox.leftX) + Math.round(W * 0.025)))
+          : baseExpRect.expW;
+        const expY = barY + barH * 0.27;
+        const expH = barH * 0.35;
+        const expRect = { expX, expY, expW, expH, fallback: !barBox };
+
+        const splitOffset = detectBracketSplitX(expX, expY, expW, expH);
+        const intW = Math.max(20, splitOffset);
+        const pctX = expX + intW;
+        const pctW = Math.max(24, expW - intW);
+
+        // Keep raw un-inverted HUD crops for OCR so pixel-art strokes do not invert/clip
+        const expMaskedCanvas = document.getElementById("xpCropExp");
+        expMaskedCanvas.width = Math.max(1, Math.round(intW * 4));
+        expMaskedCanvas.height = Math.max(1, Math.round(expH * 4));
+        const eCtx = expMaskedCanvas.getContext("2d");
+        eCtx.imageSmoothingEnabled = false;
+        eCtx.drawImage(xpFrameCanvas, expX, expY, intW, expH, 0, 0, expMaskedCanvas.width, expMaskedCanvas.height);
+
+        const pctMaskedCanvas = document.createElement("canvas");
+        pctMaskedCanvas.width = Math.max(1, Math.round(pctW * 5));
+        pctMaskedCanvas.height = Math.max(1, Math.round(expH * 5));
+        const pCtx = pctMaskedCanvas.getContext("2d");
+        pCtx.imageSmoothingEnabled = false;
+        pCtx.drawImage(xpFrameCanvas, pctX, expY, pctW, expH, 0, 0, pctMaskedCanvas.width, pctMaskedCanvas.height);
 
         const worker = await ensureXpWorker();
         await worker.setParameters({
@@ -2492,17 +2577,27 @@
              Math.abs(yellowNow.centroidX - xpPrevYellowEnergy.centroidX) >= 1.2);
         xpPrevYellowEnergy = yellowNow;
 
-        const { candidates, pct, pctFromG, pctFromTail } = extractExpCandidatesFromText(rawExp, rawPct);
+        let { candidates, pct, pctFromG, pctFromTail } = extractExpCandidatesFromText(rawExp, rawPct);
+        const visionEndpoint = (document.getElementById("xpVisionUrl")?.value || window.GRINDBOT_VISION_ENDPOINT || "").trim();
+        if (visionEndpoint) {
+          try {
+            const vRead = await readExpViaVisionProxy(visionEndpoint, expX, expY, expW, expH);
+            if (vRead.exp != null) candidates = [vRead.exp, ...candidates.filter((c) => c !== vRead.exp)];
+            if (vRead.pct != null) pct = vRead.pct;
+            xpLog(`[${BUILD_VERSION}] VISION PROXY -> EXP=${vRead.exp ?? "null"} | PCT=${vRead.pct ?? "null"}`);
+          } catch (vErr) {
+            xpLog(`[${BUILD_VERSION}] Vision proxy fallback: ${vErr.message || vErr}`);
+          }
+        }
         if (pctFromG != null && pctFromTail != null && Math.abs(pctFromG - pctFromTail) >= 0.05) {
           xpLog(`[${BUILD_VERSION}] PCT mismatch: PCT_G=${pctFromG.toFixed(2)}% vs TAIL=${pctFromTail.toFixed(2)}%`);
         }
 
-        // Also run a second quick pass on the raw inverted crop when primary candidate is ambiguous
         let allCandidates = [...candidates];
-        if (allCandidates.length === 0 || (xpSession.lastExp == null && String(allCandidates[0]).length > 7)) {
-          const altCanvas = prepXpCrop(expRect.expX, expRect.expY, expRect.expW, expRect.expH, document.createElement("canvas"), 4);
+        if (allCandidates.length === 0) {
+          const altCanvas = prepXpCrop(expRect.expX, expRect.expY, expRect.expW * 0.65, expRect.expH, document.createElement("canvas"), 6);
           await worker.setParameters({
-            tessedit_pageseg_mode: Tesseract.PSM.SINGLE_LINE,
+            tessedit_pageseg_mode: Tesseract.PSM.SINGLE_WORD,
             tessedit_char_whitelist: "0123456789,",
           });
           const altRes = await worker.recognize(altCanvas);
@@ -2599,17 +2694,14 @@
             const dtSec = xpSession.lastTickAt ? (now - xpSession.lastTickAt) / 1000 : 0;
             xpSession.lastTickAt = now;
             const pctMoved = (pct != null && xpSession.lastPct != null) ? (pct - xpSession.lastPct) : null;
-            const smallNoisyJump = delta > 0 && delta < 25 && pctMoved !== null && Math.abs(pctMoved) < 0.001;
             const hugePctMismatch = pctMoved !== null && pctMoved < -0.5;
-            const prevDigits = String(xpSession.lastExp).length;
-            const nextDigits = String(exp).length;
-            const digitJump = Math.abs(nextDigits - prevDigits) > 1;
             const tenXGlitch = xpSession.lastExp > 0 && exp >= xpSession.lastExp * 8 && (pctMoved === null || Math.abs(pctMoved) < 0.05);
-            if (delta > 0 && delta < 5_000_000 && !smallNoisyJump && !hugePctMismatch && !tenXGlitch && !digitJump) {
+            const saneDelta = delta > 0 && delta < 1_000_000 && !hugePctMismatch && !tenXGlitch;
+            if (saneDelta) {
               xpSession.lastExp = exp;
               xpSession.lastChangeAt = now;
               xpSession.samples.push({ t: now, delta });
-              if (dtSec > 0 && dtSec < 120) xpSession.activeSec += dtSec;
+              xpSession.activeSec += (dtSec > 0 && dtSec < 120) ? dtSec : 10;
               setXpStatus("Tracking", "live");
             } else if (smallNoisyJump || hugePctMismatch) {
               xpLog(`Ignored OCR wobble (${xpSession.lastExp} -> ${exp}, pct Δ=${pctMoved != null ? pctMoved.toFixed(2) : "n/a"}%)`);
