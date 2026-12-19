@@ -791,7 +791,7 @@
   </div>
 
   <script>
-    const BUILD_VERSION = "v2026.12.19-split-v56-vision-primary";
+    const BUILD_VERSION = "v2026.12.19-split-v57-vision-primary";
     const MIN_WIDTH = 1280;
     const MIN_HEIGHT = 720;
     const LIVE_JSON_URL = "https://ms-grind-bot-default-rtdb.firebaseio.com/grind_overlay.json";
@@ -2584,7 +2584,7 @@
           const m2 = (lvRetry.data.text || "").match(/(\d{1,3})/);
           if (m2) parsedLv = parseInt(m2[1], 10);
         }
-        const parsedIgn = visionSucceeded ? (vIgn || xpSession.ign) : (rawIgn.replace(/[^A-Za-z0-9]/g, "").slice(0, 16) || null);
+
         const yellowNow = measureYellowBarEnergy(W, H, barY, barH);
         const barMoved = xpPrevYellowEnergy == null
           ? true
@@ -2646,6 +2646,10 @@
             xpLog(`[${BUILD_VERSION}] Vision proxy failed (using local fallback): ${vErr.message || vErr}`);
           }
         }
+        const parsedIgn = visionSucceeded
+          ? (vIgn || xpSession.ign)
+          : (rawIgn.replace(/[^A-Za-z0-9]/g, "").slice(0, 16) || null);
+
         if (pctFromG != null && pctFromTail != null && Math.abs(pctFromG - pctFromTail) >= 0.05) {
           xpLog(`[${BUILD_VERSION}] PCT mismatch: PCT_G=${pctFromG.toFixed(2)}% vs TAIL=${pctFromTail.toFixed(2)}%`);
         }
