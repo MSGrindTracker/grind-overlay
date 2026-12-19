@@ -791,7 +791,7 @@
   </div>
 
   <script>
-    const BUILD_VERSION = "v2026.12.18-split-v30";
+    const BUILD_VERSION = "v2026.12.18-split-v31-colormask";
     const MIN_WIDTH = 1280;
     const MIN_HEIGHT = 720;
     const LIVE_JSON_URL = "https://ms-grind-bot-default-rtdb.firebaseio.com/grind_overlay.json";
@@ -1841,6 +1841,69 @@
       xpPreviewRaf = requestAnimationFrame(tick);
     }
 
+
+    function buildColorMaskedExpCanvases(srcX, srcY, srcW, srcH, scale = 5) {
+      const x = Math.max(0, Math.round(srcX));
+      const y = Math.max(0, Math.round(srcY));
+      const w = Math.max(1, Math.round(srcW));
+      const h = Math.max(1, Math.round(srcH));
+
+      const raw = xpFrameCtx.getImageData(x, y, w, h);
+      const d = raw.data;
+
+      const whiteMask = document.createElement("canvas");
+      whiteMask.width = w;
+      whiteMask.height = h;
+      const wCtx = whiteMask.getContext("2d");
+      const wImg = wCtx.createImageData(w, h);
+
+      const greenMask = document.createElement("canvas");
+      greenMask.width = w;
+      greenMask.height = h;
+      const gCtx = greenMask.getContext("2d");
+      const gImg = gCtx.createImageData(w, h);
+
+      for (let i = 0; i < d.length; i += 4) {
+        const r = d[i], g = d[i + 1], b = d[i + 2];
+        const maxC = Math.max(r, g, b);
+        const minC = Math.min(r, g, b);
+        const sat = maxC - minC;
+
+        // White/near-white EXP integer: high brightness, very low saturation
+        const isWhite = r >= 185 && g >= 185 && b >= 185 && sat <= 35;
+        const wVal = isWhite ? 0 : 255; // dark ink on white background for Tesseract
+        wImg.data[i] = wImg.data[i + 1] = wImg.data[i + 2] = wVal;
+        wImg.data[i + 3] = 255;
+
+        // Lime/green [PCT%] readout: green-dominant with moderate/high saturation
+        const isGreen = g >= 150 && (g - r) >= 25 && (g - b) >= 25;
+        const gVal = isGreen ? 0 : 255;
+        gImg.data[i] = gImg.data[i + 1] = gImg.data[i + 2] = gVal;
+        gImg.data[i + 3] = 255;
+      }
+
+      wCtx.putImageData(wImg, 0, 0);
+      gCtx.putImageData(gImg, 0, 0);
+
+      const upscale = (maskCanvas, targetCanvas) => {
+        const pad = 14;
+        const dw = Math.max(1, Math.round(w * scale));
+        const dh = Math.max(1, Math.round(h * scale));
+        targetCanvas.width = dw + pad * 2;
+        targetCanvas.height = dh + pad * 2;
+        const tCtx = targetCanvas.getContext("2d");
+        tCtx.fillStyle = "#ffffff";
+        tCtx.fillRect(0, 0, targetCanvas.width, targetCanvas.height);
+        tCtx.imageSmoothingEnabled = false;
+        tCtx.drawImage(maskCanvas, 0, 0, w, h, pad, pad, dw, dh);
+        return targetCanvas;
+      };
+
+      const expMaskedCanvas = upscale(whiteMask, document.getElementById("xpCropExp"));
+      const pctMaskedCanvas = upscale(greenMask, document.createElement("canvas"));
+      return { expMaskedCanvas, pctMaskedCanvas };
+    }
+
     async function scanXpFrame(forceStart = false) {
       if (isMacUser) return;
       if (!xpStream || xpBusy || xpVideo.readyState < 2) return;
@@ -1878,17 +1941,14 @@
         const lvCanvas = prepXpCrop(W * 0.292, barY + barH * 0.42, W * 0.021, barH * 0.38, document.getElementById("xpCropLv"), 4);
         // IGN: bottom line only ("Ahrex"), nudged down to clear "Bandit" above it
         const ignCanvas = prepXpCrop(W * 0.315, barY + barH * 0.62, W * 0.056, barH * 0.32, document.getElementById("xpCropIgn"), 4);
-        // EXP (shifted up & left to clear yellow EXP bar and right border)
-        // Slightly wider EXP box so millions-range EXP (e.g. 12,345,678) doesn't clip
-        // Whole EXP. bar crop (includes "EXP." label, integer EXP, and [PCT%])
-        const expX = W * 0.506;
-        const expY = barY + barH * 0.28;
-        const expW = W * 0.094;
-        const expH = barH * 0.34;
-        const expCanvas = prepXpCrop(expX, expY, expW, expH, document.getElementById("xpCropExp"), 4);
+        // Color-masked EXP/PCT extraction: white pixels = EXP integer, green pixels = [PCT%]
+        const expX = W * 0.534;
+        const expY = barY + barH * 0.30;
+        const expW = W * 0.072;
+        const expH = barH * 0.32;
+        const { expMaskedCanvas, pctMaskedCanvas } = buildColorMaskedExpCanvases(expX, expY, expW, expH, 5);
 
         const worker = await ensureXpWorker();
-        // Run sequentially so each crop gets its own PSM + character whitelist
         await worker.setParameters({
           tessedit_pageseg_mode: Tesseract.PSM.SINGLE_WORD,
           tessedit_char_whitelist: "0123456789",
@@ -1903,23 +1963,31 @@
 
         await worker.setParameters({
           tessedit_pageseg_mode: Tesseract.PSM.SINGLE_LINE,
-          tessedit_char_whitelist: "EXPexp0123456789.,%[] ",
+          tessedit_char_whitelist: "0123456789,",
         });
-        const expRes = await worker.recognize(expCanvas);
+        const expRes = await worker.recognize(expMaskedCanvas);
+
+        await worker.setParameters({
+          tessedit_pageseg_mode: Tesseract.PSM.SINGLE_LINE,
+          tessedit_char_whitelist: "0123456789.%[]",
+        });
+        const pctRes = await worker.recognize(pctMaskedCanvas);
 
         const rawLv = (lvRes.data.text || "").trim();
         const rawIgn = (ignRes.data.text || "").trim();
         const rawExp = (expRes.data.text || "").trim();
-        xpLog(`[${BUILD_VERSION}] RAW OCR -> LV="${rawLv}" | IGN="${rawIgn}" | EXP_BAR="${rawExp}"`);
+        const rawPct = (pctRes.data.text || "").trim();
+        xpLog(`[${BUILD_VERSION}] COLOR-MASK OCR -> LV="${rawLv}" | IGN="${rawIgn}" | EXP_W="${rawExp}" | PCT_G="${rawPct}"`);
 
         const lvMatch = rawLv.match(/\b(\d{1,3})\b/);
         const parsedLv = lvMatch ? parseInt(lvMatch[1], 10) : null;
         const parsedIgn = rawIgn.replace(/[^A-Za-z0-9]/g, "").slice(0, 16) || null;
-        // Strip leading "EXP." / "EXP" prefix before parsing EXP integer and [PCT%]
-        const strippedBar = rawExp.replace(/^\s*exp\.?\s*/i, "");
-        const { exp, pct } = parseXpReadout(strippedBar);
+        const expDigits = rawExp.replace(/[^\d]/g, "");
+        const exp = expDigits ? parseInt(expDigits, 10) : null;
+        const pctMatch = rawPct.match(/(\d{1,3}(?:\.\d{1,2})?)\s*%/);
+        const pct = pctMatch ? parseFloat(pctMatch[1]) : null;
 
-        const expStats = canvasStats(expCanvas);
+        const expStats = canvasStats(expMaskedCanvas);
         if (expStats.max < 15 && expStats.nonZeroRatio < 0.01) {
           setXpStatus("Black Frame", "paused");
           xpLog(`[${BUILD_VERSION}] Capture frame is black (max=${expStats.max.toFixed(1)}). Check Chrome graphics acceleration or share Entire Screen.`);
