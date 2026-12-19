@@ -791,7 +791,7 @@
   </div>
 
   <script>
-    const BUILD_VERSION = "v2026.12.18-split-v27";
+    const BUILD_VERSION = "v2026.12.18-split-v28";
     const MIN_WIDTH = 1280;
     const MIN_HEIGHT = 720;
     const LIVE_JSON_URL = "https://ms-grind-bot-default-rtdb.firebaseio.com/grind_overlay.json";
@@ -1822,7 +1822,7 @@
             };
             drawBox(W * 0.292, barY + barH * 0.42, W * 0.021, barH * 0.38, "#f5b041", "LV");
             drawBox(W * 0.315, barY + barH * 0.62, W * 0.056, barH * 0.32, "#3498db", "IGN");
-            drawBox(W * 0.534, barY + barH * 0.31, W * 0.060, barH * 0.30, "#2ecc71", "EXP");
+            drawBox(W * 0.506, barY + barH * 0.28, W * 0.094, barH * 0.34, "#2ecc71", "EXP");
           }
 
           const now = Date.now();
@@ -1878,16 +1878,12 @@
         const ignCanvas = prepXpCrop(W * 0.315, barY + barH * 0.62, W * 0.056, barH * 0.32, document.getElementById("xpCropIgn"), 4);
         // EXP (shifted up & left to clear yellow EXP bar and right border)
         // Slightly wider EXP box so millions-range EXP (e.g. 12,345,678) doesn't clip
-        const expX = W * 0.534;
-        const expY = barY + barH * 0.31;
-        const expW = W * 0.060;
-        const expH = barH * 0.30;
-        // Keep full EXP integer (e.g. 241,925) on the left and [PCT%] on the right
-        const expSplit = 0.52;
-        const pctStart = 0.55;
-        const expCanvas = prepXpCrop(expX, expY, expW * expSplit, expH, document.getElementById("xpCropExp"), 5);
-        const pctCanvas = document.createElement("canvas");
-        prepXpCrop(expX + expW * pctStart, expY, expW * (1 - pctStart), expH, pctCanvas, 5);
+        // Whole EXP. bar crop (includes "EXP." label, integer EXP, and [PCT%])
+        const expX = W * 0.506;
+        const expY = barY + barH * 0.28;
+        const expW = W * 0.094;
+        const expH = barH * 0.34;
+        const expCanvas = prepXpCrop(expX, expY, expW, expH, document.getElementById("xpCropExp"), 4);
 
         const worker = await ensureXpWorker();
         // Run sequentially so each crop gets its own PSM + character whitelist
@@ -1904,30 +1900,22 @@
         const ignRes = await worker.recognize(ignCanvas);
 
         await worker.setParameters({
-          tessedit_pageseg_mode: Tesseract.PSM.SINGLE_WORD,
-          tessedit_char_whitelist: "0123456789,",
+          tessedit_pageseg_mode: Tesseract.PSM.SINGLE_LINE,
+          tessedit_char_whitelist: "EXPexp0123456789.,%[] ",
         });
         const expRes = await worker.recognize(expCanvas);
-
-        await worker.setParameters({
-          tessedit_pageseg_mode: Tesseract.PSM.SINGLE_WORD,
-          tessedit_char_whitelist: "0123456789.%[]",
-        });
-        const pctRes = await worker.recognize(pctCanvas);
 
         const rawLv = (lvRes.data.text || "").trim();
         const rawIgn = (ignRes.data.text || "").trim();
         const rawExp = (expRes.data.text || "").trim();
-        const rawPct = (pctRes.data.text || "").trim();
-        xpLog(`[${BUILD_VERSION}] RAW OCR -> LV="${rawLv}" | IGN="${rawIgn}" | EXP="${rawExp}" | PCT="${rawPct}"`);
+        xpLog(`[${BUILD_VERSION}] RAW OCR -> LV="${rawLv}" | IGN="${rawIgn}" | EXP_BAR="${rawExp}"`);
 
         const lvMatch = rawLv.match(/\b(\d{1,3})\b/);
         const parsedLv = lvMatch ? parseInt(lvMatch[1], 10) : null;
         const parsedIgn = rawIgn.replace(/[^A-Za-z0-9]/g, "").slice(0, 16) || null;
-        const expParsed = parseXpReadout(rawExp);
-        const pctParsed = parseXpReadout(rawPct);
-        const exp = expParsed.exp;
-        const pct = pctParsed.pct ?? expParsed.pct;
+        // Strip leading "EXP." / "EXP" prefix before parsing EXP integer and [PCT%]
+        const strippedBar = rawExp.replace(/^\s*exp\.?\s*/i, "");
+        const { exp, pct } = parseXpReadout(strippedBar);
 
         const expStats = canvasStats(expCanvas);
         if (expStats.max < 15 && expStats.nonZeroRatio < 0.01) {
