@@ -791,7 +791,7 @@
   </div>
 
   <script>
-    const BUILD_VERSION = "v2026.12.18-split-v31-colormask";
+    const BUILD_VERSION = "v2026.12.18-split-v32-colormask";
     const MIN_WIDTH = 1280;
     const MIN_HEIGHT = 720;
     const LIVE_JSON_URL = "https://ms-grind-bot-default-rtdb.firebaseio.com/grind_overlay.json";
@@ -1824,7 +1824,8 @@
             };
             drawBox(W * 0.292, barY + barH * 0.42, W * 0.021, barH * 0.38, "#f5b041", "LV");
             drawBox(W * 0.315, barY + barH * 0.62, W * 0.056, barH * 0.32, "#3498db", "IGN");
-            drawBox(W * 0.506, barY + barH * 0.28, W * 0.094, barH * 0.34, "#2ecc71", "EXP");
+            const expRect = getAspectAdjustedExpRect(W, H, nudge);
+            drawBox(expRect.expX, expRect.expY, expRect.expW, expRect.expH, "#2ecc71", "EXP");
           }
 
           const now = Date.now();
@@ -1841,6 +1842,18 @@
       xpPreviewRaf = requestAnimationFrame(tick);
     }
 
+
+    function getAspectAdjustedExpRect(W, H, nudgePx = 0) {
+      const barH = Math.max(24, Math.round(H * 0.056));
+      const barY = Math.max(0, H - barH - Math.round(H * 0.004) + nudgePx);
+      const aspect = W / Math.max(1, H);
+      const isUltrawide = aspect >= 2.0;
+      const expX = W * (isUltrawide ? 0.546 : 0.530);
+      const expY = barY + barH * 0.30;
+      const expW = W * (isUltrawide ? 0.056 : 0.078);
+      const expH = barH * 0.32;
+      return { barH, barY, expX, expY, expW, expH, aspect, isUltrawide };
+    }
 
     function buildColorMaskedExpCanvases(srcX, srcY, srcW, srcH, scale = 5) {
       const x = Math.max(0, Math.round(srcX));
@@ -1869,14 +1882,14 @@
         const minC = Math.min(r, g, b);
         const sat = maxC - minC;
 
-        // White/near-white EXP integer: high brightness, very low saturation
-        const isWhite = r >= 185 && g >= 185 && b >= 185 && sat <= 35;
-        const wVal = isWhite ? 0 : 255; // dark ink on white background for Tesseract
+        // Neutral white EXP integer: high brightness, tight saturation so green highlights don't bleed
+        const isWhite = r >= 200 && g >= 200 && b >= 200 && sat <= 20;
+        const wVal = isWhite ? 0 : 255;
         wImg.data[i] = wImg.data[i + 1] = wImg.data[i + 2] = wVal;
         wImg.data[i + 3] = 255;
 
-        // Lime/green [PCT%] readout: green-dominant with moderate/high saturation
-        const isGreen = g >= 150 && (g - r) >= 25 && (g - b) >= 25;
+        // Green-dominant [PCT%] readout: tolerant enough for ultrawide/SDR anti-aliasing
+        const isGreen = g >= 110 && (g - r) >= 12 && (g - b) >= 12;
         const gVal = isGreen ? 0 : 255;
         gImg.data[i] = gImg.data[i + 1] = gImg.data[i + 2] = gVal;
         gImg.data[i + 3] = 255;
@@ -1942,11 +1955,10 @@
         // IGN: bottom line only ("Ahrex"), nudged down to clear "Bandit" above it
         const ignCanvas = prepXpCrop(W * 0.315, barY + barH * 0.62, W * 0.056, barH * 0.32, document.getElementById("xpCropIgn"), 4);
         // Color-masked EXP/PCT extraction: white pixels = EXP integer, green pixels = [PCT%]
-        const expX = W * 0.534;
-        const expY = barY + barH * 0.30;
-        const expW = W * 0.072;
-        const expH = barH * 0.32;
-        const { expMaskedCanvas, pctMaskedCanvas } = buildColorMaskedExpCanvases(expX, expY, expW, expH, 5);
+        const expRect = getAspectAdjustedExpRect(W, H, nudge);
+        const { expMaskedCanvas, pctMaskedCanvas } = buildColorMaskedExpCanvases(
+          expRect.expX, expRect.expY, expRect.expW, expRect.expH, 5
+        );
 
         const worker = await ensureXpWorker();
         await worker.setParameters({
@@ -1982,10 +1994,13 @@
         const lvMatch = rawLv.match(/\b(\d{1,3})\b/);
         const parsedLv = lvMatch ? parseInt(lvMatch[1], 10) : null;
         const parsedIgn = rawIgn.replace(/[^A-Za-z0-9]/g, "").slice(0, 16) || null;
-        const expDigits = rawExp.replace(/[^\d]/g, "");
+        const groupedExp = rawExp.match(/\b(\d{1,3}(?:[,.]\d{3}){1,2})\b/);
+        const expDigits = groupedExp
+          ? groupedExp[1].replace(/[^\d]/g, "")
+          : rawExp.replace(/[^\d]/g, "").slice(0, 7);
         const exp = expDigits ? parseInt(expDigits, 10) : null;
-        const pctMatch = rawPct.match(/(\d{1,3}(?:\.\d{1,2})?)\s*%/);
-        const pct = pctMatch ? parseFloat(pctMatch[1]) : null;
+        const pctMatch = rawPct.match(/(\d{1,3}(?:[.,]\d{1,2})?)\s*%?/);
+        const pct = pctMatch ? parseFloat(pctMatch[1].replace(",", ".")) : null;
 
         const expStats = canvasStats(expMaskedCanvas);
         if (expStats.max < 15 && expStats.nonZeroRatio < 0.01) {
@@ -2040,6 +2055,11 @@
 
         if (exp != null) {
           if (xpSession.lastExp == null) {
+            if (String(exp).length > 8) {
+              xpLog(`Skipped suspicious baseline (${exp.toLocaleString()}); waiting for clean read.`);
+              renderXpMetrics();
+              return;
+            }
             xpSession.lastExp = exp;
             xpSession.lastTickAt = now;
             xpSession.lastChangeAt = now;
