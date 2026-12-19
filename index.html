@@ -791,7 +791,7 @@
   </div>
 
   <script>
-    const BUILD_VERSION = "v2026.12.18-split-v22";
+    const BUILD_VERSION = "v2026.12.18-split-v23";
     const MIN_WIDTH = 1280;
     const MIN_HEIGHT = 720;
     const LIVE_JSON_URL = "https://ms-grind-bot-default-rtdb.firebaseio.com/grind_overlay.json";
@@ -1601,10 +1601,18 @@
       // Allow commas, periods, or spaces as thousands separators (e.g. "236.607" -> 236607)
       const nums = cleaned.match(/\d[\d,.\s]{2,}/g);
       if (!nums) return { exp: null, pct };
-      const best = nums
-        .map((s) => parseInt(s.replace(/[^\d]/g, ""), 10))
-        .filter((n) => Number.isFinite(n) && n > 0)
-        .sort((a, b) => b - a)[0] ?? null;
+      const parsedNums = nums
+        .map((s) => {
+          const digits = s.replace(/[^\d]/g, "");
+          // If OCR merged comma/dot noise into an implausibly huge number (> 9 digits), prefer the first comma/dot group
+          if (digits.length > 9) {
+            const firstPart = s.split(/[.,]/)[0].replace(/[^\d]/g, "");
+            return parseInt(firstPart || digits.slice(0, 7), 10);
+          }
+          return parseInt(digits, 10);
+        })
+        .filter((n) => Number.isFinite(n) && n > 0);
+      const best = parsedNums.length ? Math.min(...parsedNums.filter((n) => n < 100_000_000)) || Math.max(...parsedNums) : null;
       return { exp: best, pct };
     }
 
@@ -1814,7 +1822,7 @@
             };
             drawBox(W * 0.292, barY + barH * 0.42, W * 0.021, barH * 0.38, "#f5b041", "LV");
             drawBox(W * 0.315, barY + barH * 0.62, W * 0.056, barH * 0.32, "#3498db", "IGN");
-            drawBox(W * 0.536, barY + barH * 0.34, W * 0.072, barH * 0.32, "#2ecc71", "EXP");
+            drawBox(W * 0.538, barY + barH * 0.34, W * 0.056, barH * 0.32, "#2ecc71", "EXP");
           }
 
           const now = Date.now();
@@ -1870,9 +1878,9 @@
         const ignCanvas = prepXpCrop(W * 0.315, barY + barH * 0.62, W * 0.056, barH * 0.32, document.getElementById("xpCropIgn"), 4);
         // EXP (shifted up & left to clear yellow EXP bar and right border)
         // Slightly wider EXP box so millions-range EXP (e.g. 12,345,678) doesn't clip
-        const expX = W * 0.536;
+        const expX = W * 0.538;
         const expY = barY + barH * 0.34;
-        const expW = W * 0.072;
+        const expW = W * 0.056;
         const expH = barH * 0.32;
         // Split green box: left 58% = EXP integer (handles 9-digit EXP like 236,607,121), right 42% = [PCT%]
         const expSplit = 0.58;
