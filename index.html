@@ -738,7 +738,7 @@
         <label>AFK Auto-Pause (s): <input id="xpAfkSec" type="number" min="30" max="900" value="180" /></label>
         <label>HUD Bottom Nudge (px): <input id="xpHudNudge" type="number" min="-120" max="120" value="0" /></label>
         <label><input id="xpForceTrack" type="checkbox" /> Force Track (Bypass HUD Gate)</label>
-        <label><input id="xpCrispPreview" type="checkbox" checked /> Crisp Preview</label> <label>Vision API (optional): <input id="xpVisionUrl" type="text" placeholder="https://.../ocr-exp" style="width:190px;" /></label>
+        <label><input id="xpCrispPreview" type="checkbox" checked /> Crisp Preview</label>
       </div>
 
       <div class="xp-grid">
@@ -791,7 +791,7 @@
   </div>
 
   <script>
-    const BUILD_VERSION = "v2026.12.19-split-v54-vision-proxy";
+    const BUILD_VERSION = "v2026.12.19-split-v54-locked-vision";
     const MIN_WIDTH = 1280;
     const MIN_HEIGHT = 720;
     const LIVE_JSON_URL = "https://ms-grind-bot-default-rtdb.firebaseio.com/grind_overlay.json";
@@ -2593,7 +2593,7 @@
         xpPrevYellowEnergy = yellowNow;
 
         let { candidates, pct, pctFromG, pctFromTail } = extractExpCandidatesFromText(rawExp, rawPct);
-        const visionEndpoint = (document.getElementById("xpVisionUrl")?.value || window.GRINDBOT_VISION_ENDPOINT || "").trim();
+        const visionEndpoint = "https://l59q0v9z4k.apps.bot-hosting.cloud/ocr-exp";
         if (visionEndpoint) {
           try {
             const vRead = await readExpViaVisionProxy(visionEndpoint, expX, expY, expW, expH);
