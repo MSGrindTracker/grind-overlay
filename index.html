@@ -791,7 +791,7 @@
   </div>
 
   <script>
-    const BUILD_VERSION = "v2026.12.18-split-v17";
+    const BUILD_VERSION = "v2026.12.18-split-v19";
     const MIN_WIDTH = 1280;
     const MIN_HEIGHT = 720;
     const LIVE_JSON_URL = "https://ms-grind-bot-default-rtdb.firebaseio.com/grind_overlay.json";
@@ -1813,8 +1813,8 @@
               hCtx.fillText(label, bx, Math.max(11, by - 3));
             };
             drawBox(W * 0.292, barY + barH * 0.42, W * 0.021, barH * 0.38, "#f5b041", "LV");
-            drawBox(W * 0.312, barY + barH * 0.62, W * 0.058, barH * 0.32, "#3498db", "IGN");
-            drawBox(W * 0.526, barY + barH * 0.14, W * 0.060, barH * 0.34, "#2ecc71", "EXP");
+            drawBox(W * 0.315, barY + barH * 0.62, W * 0.056, barH * 0.32, "#3498db", "IGN");
+            drawBox(W * 0.538, barY + barH * 0.34, W * 0.058, barH * 0.32, "#2ecc71", "EXP");
           }
 
           const now = Date.now();
@@ -1867,12 +1867,12 @@
         // Level: white digits inside the orange square ("58")
         const lvCanvas = prepXpCrop(W * 0.292, barY + barH * 0.42, W * 0.021, barH * 0.38, document.getElementById("xpCropLv"), 4);
         // IGN: bottom line only ("Ahrex"), nudged down to clear "Bandit" above it
-        const ignCanvas = prepXpCrop(W * 0.312, barY + barH * 0.62, W * 0.058, barH * 0.32, document.getElementById("xpCropIgn"), 4);
+        const ignCanvas = prepXpCrop(W * 0.315, barY + barH * 0.62, W * 0.056, barH * 0.32, document.getElementById("xpCropIgn"), 4);
         // EXP (shifted up & left to clear yellow EXP bar and right border)
-        const expX = W * 0.526;
-        const expY = barY + barH * 0.14;
-        const expW = W * 0.060;
-        const expH = barH * 0.34;
+        const expX = W * 0.538;
+        const expY = barY + barH * 0.34;
+        const expW = W * 0.058;
+        const expH = barH * 0.32;
         const expCanvas = prepXpCrop(expX, expY, expW, expH, document.getElementById("xpCropExp"), 5);
         // PCT sub-crop from the right half of the green box for cleaner % parsing
         const pctCanvas = document.createElement("canvas");
