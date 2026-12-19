@@ -791,7 +791,7 @@
   </div>
 
   <script>
-    const BUILD_VERSION = "v2026.12.18-split-v26";
+    const BUILD_VERSION = "v2026.12.18-split-v27";
     const MIN_WIDTH = 1280;
     const MIN_HEIGHT = 720;
     const LIVE_JSON_URL = "https://ms-grind-bot-default-rtdb.firebaseio.com/grind_overlay.json";
@@ -1822,7 +1822,7 @@
             };
             drawBox(W * 0.292, barY + barH * 0.42, W * 0.021, barH * 0.38, "#f5b041", "LV");
             drawBox(W * 0.315, barY + barH * 0.62, W * 0.056, barH * 0.32, "#3498db", "IGN");
-            drawBox(W * 0.538, barY + barH * 0.31, W * 0.056, barH * 0.30, "#2ecc71", "EXP");
+            drawBox(W * 0.534, barY + barH * 0.31, W * 0.060, barH * 0.30, "#2ecc71", "EXP");
           }
 
           const now = Date.now();
@@ -1878,13 +1878,13 @@
         const ignCanvas = prepXpCrop(W * 0.315, barY + barH * 0.62, W * 0.056, barH * 0.32, document.getElementById("xpCropIgn"), 4);
         // EXP (shifted up & left to clear yellow EXP bar and right border)
         // Slightly wider EXP box so millions-range EXP (e.g. 12,345,678) doesn't clip
-        const expX = W * 0.538;
+        const expX = W * 0.534;
         const expY = barY + barH * 0.31;
-        const expW = W * 0.056;
+        const expW = W * 0.060;
         const expH = barH * 0.30;
-        // Split green box with a small guard gap so the '[' bracket never bleeds into EXP or PCT
-        const expSplit = 0.49;
-        const pctStart = 0.54;
+        // Keep full EXP integer (e.g. 241,925) on the left and [PCT%] on the right
+        const expSplit = 0.52;
+        const pctStart = 0.55;
         const expCanvas = prepXpCrop(expX, expY, expW * expSplit, expH, document.getElementById("xpCropExp"), 5);
         const pctCanvas = document.createElement("canvas");
         prepXpCrop(expX + expW * pctStart, expY, expW * (1 - pctStart), expH, pctCanvas, 5);
@@ -1994,7 +1994,8 @@
             const pctMoved = (pct != null && xpSession.lastPct != null) ? (pct - xpSession.lastPct) : null;
             const smallNoisyJump = delta > 0 && delta < 25 && pctMoved !== null && Math.abs(pctMoved) < 0.001;
             const hugePctMismatch = pctMoved !== null && pctMoved < -0.5;
-            if (delta > 0 && delta < 5_000_000 && !smallNoisyJump && !hugePctMismatch) {
+            const tenXGlitch = xpSession.lastExp > 0 && exp >= xpSession.lastExp * 8 && (pctMoved === null || Math.abs(pctMoved) < 0.05);
+            if (delta > 0 && delta < 5_000_000 && !smallNoisyJump && !hugePctMismatch && !tenXGlitch) {
               xpSession.lastExp = exp;
               xpSession.lastChangeAt = now;
               xpSession.samples.push({ t: now, delta });
