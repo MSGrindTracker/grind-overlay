@@ -764,7 +764,7 @@
       </div>
 
       <div class="section">
-        <div class="section-title">AUTO-DETECTED HUD CROPS (1280×720+ BOTTOM BAR ANCHOR)</div>
+        <div class="section-title">AUTO-DETECTED HUD CROPS (ULTRawide & 16:9 BOTTOM BAR ANCHOR)</div>
         <div class="xp-crops">
           <div class="xp-crop-card"><div class="lbl">Level (LV.)</div><canvas id="xpCropLv"></canvas></div>
           <div class="xp-crop-card"><div class="lbl">IGN / Job</div><canvas id="xpCropIgn"></canvas></div>
@@ -780,7 +780,7 @@
   </div>
 
   <script>
-    const BUILD_VERSION = "v2026.12.18-split-v6";
+    const BUILD_VERSION = "v2026.12.18-split-v7";
     const MIN_WIDTH = 1280;
     const MIN_HEIGHT = 720;
     const LIVE_JSON_URL = "https://ms-grind-bot-default-rtdb.firebaseio.com/grind_overlay.json";
@@ -1569,23 +1569,23 @@
       xpFrameCanvas.height = H;
       xpFrameCtx.drawImage(videoEl, 0, 0, W, H);
 
-      const barH = Math.max(24, Math.round(H * 0.052));
-      const barY = Math.max(0, H - barH - Math.round(H * 0.008) + nudgePx);
-      const expX = Math.max(0, Math.round(W * 0.555));
-      const expW = Math.min(W - expX, Math.max(20, Math.round(W * 0.125)));
+      const barH = Math.max(24, Math.round(H * 0.056));
+      const barY = Math.max(0, H - barH - Math.round(H * 0.004) + nudgePx);
+      const expX = Math.max(0, Math.round(W * 0.528));
+      const expW = Math.min(W - expX, Math.max(24, Math.round(W * 0.088)));
       if (expW <= 0 || barH <= 0) return false;
 
       const data = xpFrameCtx.getImageData(expX, barY, expW, barH).data;
       let darkPx = 0;
-      let goldPx = 0;
+      let yellowPx = 0;
       const totalPx = data.length / 4;
       for (let i = 0; i < data.length; i += 4) {
         const r = data[i], g = data[i + 1], b = data[i + 2];
         const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-        if (lum < 55) darkPx++;
-        if (r > 175 && g > 145 && b < 95) goldPx++;
+        if (lum < 85) darkPx++;
+        if (r > 165 && g > 145 && b < 110) yellowPx++;
       }
-      return (darkPx / totalPx) > 0.25 && (goldPx / totalPx) > 0.015;
+      return (darkPx / totalPx) > 0.15 && (yellowPx / totalPx) > 0.01;
     }
 
     function resetXpSession(reason = "EXP session reset.") {
@@ -1701,12 +1701,12 @@
 
         const W = xpVideo.videoWidth;
         const H = xpVideo.videoHeight;
-        const barH = Math.round(H * 0.052);
-        const barY = Math.max(0, H - barH - Math.round(H * 0.008) + nudge);
+        const barH = Math.max(24, Math.round(H * 0.056));
+        const barY = Math.max(0, H - barH - Math.round(H * 0.004) + nudge);
 
-        const lvCanvas = prepXpCrop(W * 0.20, barY, W * 0.08, barH, document.getElementById("xpCropLv"), 3);
-        const ignCanvas = prepXpCrop(W * 0.275, barY, W * 0.09, barH, document.getElementById("xpCropIgn"), 3);
-        const expCanvas = prepXpCrop(W * 0.555, barY, W * 0.125, barH, document.getElementById("xpCropExp"), 3);
+        const lvCanvas = prepXpCrop(W * 0.256, barY, W * 0.068, barH, document.getElementById("xpCropLv"), 3);
+        const ignCanvas = prepXpCrop(W * 0.324, barY, W * 0.068, barH, document.getElementById("xpCropIgn"), 3);
+        const expCanvas = prepXpCrop(W * 0.528, barY, W * 0.088, barH, document.getElementById("xpCropExp"), 3);
 
         const worker = await ensureXpWorker();
         const [lvRes, ignRes, expRes] = await Promise.all([
