@@ -791,7 +791,7 @@
   </div>
 
   <script>
-    const BUILD_VERSION = "v2026.12.18-split-v37-clamp-right";
+    const BUILD_VERSION = "v2026.12.18-split-v38-parse-fix";
     const MIN_WIDTH = 1280;
     const MIN_HEIGHT = 720;
     const LIVE_JSON_URL = "https://ms-grind-bot-default-rtdb.firebaseio.com/grind_overlay.json";
@@ -2126,13 +2126,29 @@
         const lvMatch = rawLv.match(/\b(\d{1,3})\b/);
         const parsedLv = lvMatch ? parseInt(lvMatch[1], 10) : null;
         const parsedIgn = rawIgn.replace(/[^A-Za-z0-9]/g, "").slice(0, 16) || null;
-        const groupedExp = rawExp.match(/\b(\d{1,3}(?:[,.]\d{3}){1,2})\b/);
+        // EXP is formatted with a single thousands separator (e.g. "243,205");
+        // do NOT allow {1,2} to match fused pct digits like "243,205222363".
+        const groupedExp = rawExp.match(/\b(\d{1,3}[,.]\d{3})(?![,.]?\d{3})/);
         const expDigits = groupedExp
           ? groupedExp[1].replace(/[^\d]/g, "")
           : rawExp.replace(/[^\d]/g, "").slice(0, 7);
         const exp = expDigits ? parseInt(expDigits, 10) : null;
+
+        // Fallback pct from EXP_W if PCT_G is blank (e.g. "243,205222363" -> 22.36%)
+        let pct = null;
         const pctMatch = rawPct.match(/(\d{1,3}(?:[.,]\d{1,2})?)\s*%?/);
-        const pct = pctMatch ? parseFloat(pctMatch[1].replace(",", ".")) : null;
+        if (pctMatch) {
+          pct = parseFloat(pctMatch[1].replace(",", "."));
+        } else if (groupedExp) {
+          const tail = rawExp.slice(groupedExp.index + groupedExp[0].length).replace(/[^\d]/g, "");
+          if (tail.length >= 3) {
+            const pctStr = `${tail.slice(0, 2)}.${tail.slice(-2)}`;
+            const parsedTailPct = parseFloat(pctStr);
+            if (Number.isFinite(parsedTailPct) && parsedTailPct >= 0 && parsedTailPct <= 100) {
+              pct = parsedTailPct;
+            }
+          }
+        }
 
         const expStats = canvasStats(expMaskedCanvas);
         if (expStats.max < 15 && expStats.nonZeroRatio < 0.01) {
@@ -2222,6 +2238,17 @@
               } else if (dtSec > 0 && dtSec < 120) {
                 xpSession.activeSec += dtSec;
               }
+            } else if (
+              delta < 0 &&
+              xpSession.lastExp >= 1_000_000 &&
+              exp >= 100_000 &&
+              exp < 1_000_000 &&
+              pctMoved !== null &&
+              Math.abs(pctMoved) <= 0.25
+            ) {
+              xpLog(`Re-baselined EXP from fused read (${xpSession.lastExp.toLocaleString()} -> ${exp.toLocaleString()})`);
+              xpSession.lastExp = exp;
+              xpSession.lastChangeAt = now;
             } else {
               xpLog(`Ignored OCR outlier (${xpSession.lastExp} -> ${exp})`);
             }
