@@ -791,7 +791,7 @@
   </div>
 
   <script>
-    const BUILD_VERSION = "v2026.12.18-split-v42-pct-verify";
+    const BUILD_VERSION = "v2026.12.18-split-v43-spritesheet";
     const MIN_WIDTH = 1280;
     const MIN_HEIGHT = 720;
     const LIVE_JSON_URL = "https://ms-grind-bot-default-rtdb.firebaseio.com/grind_overlay.json";
@@ -2056,6 +2056,46 @@
 
 
     // --- Zero-Script Connected-Component Glyph Engine (Overlay-Native) ---
+    // --- Built-in Sprite Sheet Support (Zero-Download, LocalStorage-Backed) ---
+    const XP_SPRITE_STORAGE_KEY = "grindbot_xp_glyph_bank_v1";
+    // Populate with exported { "0": [vec...], ... } JSON from DevTools if desired.
+    const XP_BUILTIN_SPRITES = {};
+
+    function loadPersistedGlyphBank() {
+      // Seed built-ins first
+      for (const [ch, list] of Object.entries(XP_BUILTIN_SPRITES)) {
+        if (!Array.isArray(list)) continue;
+        xpGlyphBank[ch] = list.map((arr) => Float32Array.from(arr));
+      }
+      try {
+        const raw = localStorage.getItem(XP_SPRITE_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object") return;
+        for (const [ch, list] of Object.entries(parsed)) {
+          if (!Array.isArray(list)) continue;
+          const bucket = xpGlyphBank[ch] || (xpGlyphBank[ch] = []);
+          for (const vec of list) {
+            if (Array.isArray(vec) && vec.length === 12 * 18 && bucket.length < 8) {
+              bucket.push(Float32Array.from(vec));
+            }
+          }
+        }
+      } catch (_) {}
+    }
+
+    function persistGlyphBank() {
+      try {
+        const out = {};
+        for (const [ch, list] of Object.entries(xpGlyphBank)) {
+          out[ch] = list.slice(0, 6).map((f32) => Array.from(f32));
+        }
+        localStorage.setItem(XP_SPRITE_STORAGE_KEY, JSON.stringify(out));
+      } catch (_) {}
+    }
+
+    loadPersistedGlyphBank();
+
     const xpGlyphBank = {}; // char -> Array of Float32Array (normalized 12x18 ink vectors)
     let xpConsensusWindow = []; // recent { exp, pct, source }
 
@@ -2131,7 +2171,7 @@
         const ch = chars[i];
         const vec = normalizeGlyphPatch(ink, w, digitBoxes[i]);
         const bucket = xpGlyphBank[ch] || (xpGlyphBank[ch] = []);
-        if (bucket.length < 6) bucket.push(vec);
+        if (bucket.length < 6) { bucket.push(vec); persistGlyphBank(); }
       }
     }
 
@@ -2619,6 +2659,13 @@
     document.getElementById("xpScanNowBtn")?.addEventListener("click", () => scanXpFrame(true));
     document.getElementById("xpScanSec")?.addEventListener("change", () => { if (xpHudVerified) restartXpLoop(); });
 
+
+
+    window.grindbotExportGlyphBank = () => JSON.stringify(
+      Object.fromEntries(
+        Object.entries(xpGlyphBank).map(([ch, list]) => [ch, list.map((v) => Array.from(v))])
+      )
+    );
 
   </script>
 </body>
