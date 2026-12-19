@@ -495,32 +495,6 @@
       margin-left: 4px;
     }
 
-    .xp-crops {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 10px;
-    }
-
-    .xp-crop-card {
-      background: var(--card);
-      border-radius: 8px;
-      padding: 8px;
-    }
-
-    .xp-crop-card .lbl {
-      font-size: 11px;
-      color: var(--muted);
-      margin-bottom: 6px;
-    }
-
-    .xp-crop-card canvas {
-      width: 100%;
-      height: auto;
-      display: block;
-      border-radius: 4px;
-      image-rendering: pixelated;
-    }
-
     .xp-log {
       max-height: 200px;
       overflow-y: auto;
@@ -534,8 +508,6 @@
       border-bottom: 1px solid #2c313d;
     }
 
-
-    /* Polished v5 UI & Pop-Out Styling */
     .topbar {
       background: linear-gradient(180deg, #252933 0%, #1e222b 100%);
       border: 1px solid #3c4252;
@@ -695,8 +667,6 @@
       border-radius: 6px;
     }
 
-  
-    /* v59 Pretty Overlay Polish */
     body {
       background:
         radial-gradient(900px 420px at 15% -10%, rgba(245, 176, 65, 0.10), transparent 60%),
@@ -792,8 +762,6 @@
       overflow-wrap: anywhere;
     }
 
-  
-    /* v60 EXP Password Gate */
     .xp-gate-card {
       background: linear-gradient(180deg, rgba(39, 44, 56, 0.96) 0%, rgba(24, 28, 37, 0.98) 100%);
       border: 1px solid rgba(245, 176, 65, 0.32);
@@ -847,7 +815,6 @@
       border: 1px solid rgba(245, 176, 65, 0.32);
       font-weight: 700;
     }
-
   </style>
 </head>
 <body>
@@ -887,78 +854,72 @@
       </div>
 
       <div id="xpUnlockedContent" style="display: none;">
-      <div class="section xp-toolbar">
-        <button id="xpShareBtn" class="xp-btn-go" type="button">Share Screen / Window (1280×720+)</button>
-        <button id="xpPauseBtn" type="button" disabled>Pause</button>
-        <button id="xpResetBtn" class="xp-btn-danger" type="button">Reset Session</button>
-        <button id="xpScanNowBtn" type="button" disabled>Scan Now</button>
-        <span id="xpStatusBadge" class="xp-badge">1280×720+ Required</span>
-        <span id="xpBrowserBadge" class="xp-badge">Browser: Checking...</span>
-        <button id="xpLockBtn" type="button">Lock</button>
-      </div>
+        <div class="section xp-toolbar">
+          <button id="xpShareBtn" class="xp-btn-go" type="button">Share Screen / Window (1280×720+)</button>
+          <button id="xpPauseBtn" type="button" disabled>Pause</button>
+          <button id="xpResetBtn" class="xp-btn-danger" type="button">Reset Session</button>
+          <button id="xpScanNowBtn" type="button" disabled>Scan Now</button>
+          <span id="xpStatusBadge" class="xp-badge">1280×720+ Required</span>
+          <span id="xpBrowserBadge" class="xp-badge">Browser: Checking...</span>
+          <button id="xpLockBtn" type="button">Lock</button>
+        </div>
 
-      <div class="section xp-controls-inline">
-        <label>Scan Every (s): <input id="xpScanSec" type="number" min="10" max="120" value="15" /></label>
-        <label>AFK Auto-Pause (s): <input id="xpAfkSec" type="number" min="30" max="900" value="180" /></label>
-        <label>HUD Bottom Nudge (px): <input id="xpHudNudge" type="number" min="-120" max="120" value="0" /></label>
-        <label><input id="xpForceTrack" type="checkbox" /> Force Track (Bypass HUD Gate)</label>
-        <label><input id="xpCrispPreview" type="checkbox" checked /> Crisp Preview</label>
-      </div>
+        <div class="section xp-controls-inline">
+          <label>Scan Every (s): <input id="xpScanSec" type="number" min="10" max="120" value="15" /></label>
+          <label>AFK Auto-Pause (s): <input id="xpAfkSec" type="number" min="30" max="900" value="180" /></label>
+          <label>HUD Bottom Nudge (px): <input id="xpHudNudge" type="number" min="-120" max="120" value="0" /></label>
+          <label><input id="xpForceTrack" type="checkbox" /> Force Track (Bypass HUD Gate)</label>
+          <label><input id="xpCrispPreview" type="checkbox" checked /> Crisp Preview</label>
+        </div>
 
-      <div class="xp-grid">
-        <div class="xp-stat">
-          <div class="k">Character / Level</div>
-          <div id="xpCharVal" class="v">—</div>
-          <div id="xpJobVal" class="s">Share Chrome/Edge window or screen (1280×720+)</div>
-        </div>
-        <div class="xp-stat">
-          <div class="k">EXP / Hour</div>
-          <div id="xpHrVal" class="v">0</div>
-          <div id="xpMinVal" class="s">0 / min</div>
-        </div>
-        <div class="xp-stat">
-          <div class="k">Pace (% / hr)</div>
-          <div id="xpPctHrVal" class="v">0.00%</div>
-          <div id="xpPctVal" class="s">Current: —</div>
-        </div>
-        <div class="xp-stat">
-          <div class="k">Est. Time to Level</div>
-          <div id="xpEtaVal" class="v">—</div>
-          <div id="xpActiveVal" class="s">Active: 0m 0s</div>
-        </div>
-      </div>
-
-      <div class="section">
-        <div class="section-title">1:1 HUD BAR ZOOM (RAW SOURCE PIXELS — NO DOWNSCALING)</div>
-        <div style="background: var(--card); border-radius: 8px; padding: 8px; margin-bottom: 10px;">
-          <div id="xpPreviewStats" class="lbl" style="font-size: 11px; color: var(--muted); margin-bottom: 6px;">Waiting for share...</div>
-          <div style="overflow-x: auto; background: #000; border-radius: 4px;">
-            <canvas id="xpHudZoom" style="display: block; image-rendering: pixelated;"></canvas>
+        <div class="xp-grid">
+          <div class="xp-stat">
+            <div class="k">Character / Level</div>
+            <div id="xpCharVal" class="v">—</div>
+            <div id="xpJobVal" class="s">Share Chrome/Edge window or screen (1280×720+)</div>
+          </div>
+          <div class="xp-stat">
+            <div class="k">EXP / Hour</div>
+            <div id="xpHrVal" class="v">0</div>
+            <div id="xpMinVal" class="s">0 / min</div>
+          </div>
+          <div class="xp-stat">
+            <div class="k">Pace (% / hr)</div>
+            <div id="xpPctHrVal" class="v">0.00%</div>
+            <div id="xpPctVal" class="s">Current: —</div>
+          </div>
+          <div class="xp-stat">
+            <div class="k">Est. Time to Level</div>
+            <div id="xpEtaVal" class="v">—</div>
+            <div id="xpActiveVal" class="s">Active: 0m 0s</div>
           </div>
         </div>
-        <div class="section-title">LIVE CAPTURE PREVIEW (FULL SHARED WINDOW)</div>
-        <div style="background: var(--card); border-radius: 8px; padding: 8px; overflow: auto; max-height: 520px;">
-          <canvas id="xpFullPreview" style="display: block; border-radius: 4px; background: #000;"></canvas>
-        </div>
-        <div style="display:none;">
-          <canvas id="xpCropLv"></canvas>
-          <canvas id="xpCropIgn"></canvas>
-          <canvas id="xpCropExp"></canvas>
-        </div>
-      </div>
 
-      <div class="section">
-        <div class="section-title">EXP SESSION LOG</div>
-        <div id="xpLogBox" class="xp-log"></div>
-      </div>
+        <div class="section">
+          <div class="section-title">1:1 HUD BAR ZOOM (RAW SOURCE PIXELS — NO DOWNSCALING)</div>
+          <div style="background: var(--card); border-radius: 8px; padding: 8px; margin-bottom: 10px;">
+            <div id="xpPreviewStats" class="lbl" style="font-size: 11px; color: var(--muted); margin-bottom: 6px;">Waiting for share...</div>
+            <div style="overflow-x: auto; background: #000; border-radius: 4px;">
+              <canvas id="xpHudZoom" style="display: block; image-rendering: pixelated;"></canvas>
+            </div>
+          </div>
+          <div class="section-title">LIVE CAPTURE PREVIEW (FULL SHARED WINDOW)</div>
+          <div style="background: var(--card); border-radius: 8px; padding: 8px; overflow: auto; max-height: 520px;">
+            <canvas id="xpFullPreview" style="display: block; border-radius: 4px; background: #000;"></canvas>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">EXP SESSION LOG</div>
+          <div id="xpLogBox" class="xp-log"></div>
+        </div>
       </div>
     </div>
   </div>
 
   <script>
-    const BUILD_VERSION = "v2026.12.19-split-v62-adaptive-pace";
-    const MIN_WIDTH = 1280;
-    const MIN_HEIGHT = 720;
+    const BUILD_VERSION = "v2026.12.19-split-v63-quota-shield";
+    const VISION_ENDPOINT = "https://l59q0v9z4k.apps.bot-hosting.cloud/ocr-exp";
     const LIVE_JSON_URL = "https://ms-grind-bot-default-rtdb.firebaseio.com/grind_overlay.json";
     const MAP_COLORS = ["#3498DB", "#9B59B6", "#1ABC9C", "#E67E22", "#E74C3C", "#F1C40F", "#2ECC71", "#E91E63"];
     const POLL_INTERVAL_MS = 8000;
@@ -967,6 +928,8 @@
     let syncTimer = null;
     let tickTimer = null;
     let activePipWin = null;
+    let currentActivePage = "grind";
+    let currentLang = "en";
 
     document.title = `GrindBot Live Board - Pop-Out (${BUILD_VERSION})`;
     document.getElementById("jsonUrlInput").value = LIVE_JSON_URL;
@@ -985,8 +948,7 @@
       if (!rawText) return null;
       const match = String(rawText).trim().match(REGION_TAG_RE);
       if (!match) return null;
-      const code = (match[1] || match[2] || "").trim().toUpperCase();
-      return code || null;
+      return (match[1] || match[2] || "").trim().toUpperCase() || null;
     }
 
     function formatGrinderIgnWithRegion(entry) {
@@ -999,24 +961,15 @@
         extractRegionCode(entry?.display_name) ||
         (explicitRegion && explicitRegion !== "-" ? explicitRegion : null);
 
-      if (!regionCode || isGuest) {
-        return baseIgn;
-      }
-
+      if (!regionCode || isGuest) return baseIgn;
       const formattedTag = `| ${regionCode} |`;
-      if (baseIgn.toLowerCase().includes(formattedTag.toLowerCase())) {
-        return baseIgn;
-      }
-
+      if (baseIgn.toLowerCase().includes(formattedTag.toLowerCase())) return baseIgn;
       const strippedBase = baseIgn.replace(REGION_TAG_RE, "").trim() || baseIgn;
       return `${strippedBase} ${formattedTag}`;
     }
 
     function getSampleData() {
-      return {
-        active_grinders: {},
-        waitlist_queue: [],
-      };
+      return { active_grinders: {}, waitlist_queue: [] };
     }
 
     const I18N = {
@@ -1084,8 +1037,6 @@
       },
     };
 
-    let currentLang = "en";
-
     function tr(key, ...args) {
       const table = I18N[currentLang] || I18N.en;
       const val = table[key] !== undefined ? table[key] : I18N.en[key];
@@ -1129,11 +1080,7 @@
       const queueArr = Array.isArray(data && data.waitlist_queue) ? data.waitlist_queue : [];
       const nowSec = Math.floor(Date.now() / 1000);
 
-      const entries = Object.entries(grindersObj).map(([uid, info]) => ({
-        uid,
-        ...(info || {}),
-      }));
-
+      const entries = Object.entries(grindersObj).map(([uid, info]) => ({ uid, ...(info || {}) }));
       entries.sort((a, b) => {
         const mapCmp = String(a.map || "Unknown").localeCompare(String(b.map || "Unknown"));
         if (mapCmp !== 0) return mapCmp;
@@ -1145,9 +1092,7 @@
 
       const distinctMaps = [...new Set(entries.map((e) => e.map || "Unknown"))];
       const mapColorMap = new Map();
-      distinctMaps.forEach((m, idx) => {
-        mapColorMap.set(m, MAP_COLORS[idx % MAP_COLORS.length]);
-      });
+      distinctMaps.forEach((m, idx) => mapColorMap.set(m, MAP_COLORS[idx % MAP_COLORS.length]));
 
       const grouped = new Map();
       for (const item of entries) {
@@ -1172,46 +1117,30 @@
               ? `${escapeHtml(tr("holdPrefix"))}${escapeHtml(d.hold_owner_name || "Owner")}`
               : ((d.is_guest || String(d.uid).startsWith("guest_")) ? escapeHtml(tr("guestLabel")) : "");
             const subParts = [jobText, holdOrGuestText].filter(Boolean);
-            const subTag = subParts.length
-              ? `<span class="subtag" style="width: 100%;">${subParts.join(" • ")}</span>`
-              : "";
+            const subTag = subParts.length ? `<span class="subtag" style="width: 100%;">${subParts.join(" • ")}</span>` : "";
 
             let timerHtml = "";
             if (d.hold_awaiting_swap) {
               timerHtml = `<span class="timer swap">${escapeHtml(tr("awaitingSwap"))}</span>`;
             } else if (endSec > 0) {
               const remMins = Math.max(0, Math.round(remSec / 60));
-              const label = tr("minsLeft", remMins, isWarn);
-              timerHtml = `<span class="timer ${isWarn ? "warn" : ""}">${escapeHtml(label)}</span>`;
+              timerHtml = `<span class="timer ${isWarn ? "warn" : ""}">${escapeHtml(tr("minsLeft", remMins, isWarn))}</span>`;
             } else {
-              const elapsed = formatElapsed(d.start_ts, nowSec);
-              timerHtml = `<span class="timer muted">${escapeHtml(tr("noTimer", elapsed))}</span>`;
+              timerHtml = `<span class="timer muted">${escapeHtml(tr("noTimer", formatElapsed(d.start_ts, nowSec)))}</span>`;
             }
 
             const chRaw = String(d.channel || "1");
-            const chLabel = currentLang === "ko"
-              ? `${escapeHtml(chRaw)}채널`
-              : `Ch ${escapeHtml(chRaw)}`;
+            const chLabel = currentLang === "ko" ? `${escapeHtml(chRaw)}채널` : `Ch ${escapeHtml(chRaw)}`;
             const CH_PILL_COLORS = [
-              ["#1f3a52", "#5dade2"],
-              ["#3b284d", "#c39bd3"],
-              ["#1b4332", "#52b788"],
-              ["#4a3219", "#f5b041"],
-              ["#4e1f2a", "#ec7063"],
-              ["#183e46", "#48c9b0"],
+              ["#1f3a52", "#5dade2"], ["#3b284d", "#c39bd3"], ["#1b4332", "#52b788"],
+              ["#4a3219", "#f5b041"], ["#4e1f2a", "#ec7063"], ["#183e46", "#48c9b0"],
             ];
-            const mapChannels = Array.from(new Set(
-              list.map((x) => String(x.channel || "1"))
-            )).sort((a, b) => {
-              const aNum = /^\d+$/.test(a);
-              const bNum = /^\d+$/.test(b);
+            const mapChannels = Array.from(new Set(list.map((x) => String(x.channel || "1")))).sort((a, b) => {
+              const aNum = /^\d+$/.test(a), bNum = /^\d+$/.test(b);
               if (aNum && bNum) return Number(a) - Number(b);
-              if (aNum) return -1;
-              if (bNum) return 1;
-              return a.localeCompare(b);
+              return aNum ? -1 : bNum ? 1 : a.localeCompare(b);
             });
-            const chSlot = Math.max(0, mapChannels.indexOf(chRaw));
-            const [chBg, chFg] = CH_PILL_COLORS[chSlot % CH_PILL_COLORS.length];
+            const [chBg, chFg] = CH_PILL_COLORS[Math.max(0, mapChannels.indexOf(chRaw)) % CH_PILL_COLORS.length];
 
             return `
               <div class="row ${isWarn ? "warn" : ""}" style="border-left-color: ${accent};">
@@ -1236,15 +1165,10 @@
         }
       }
 
-      let queueHtml = "";
       function splitQueuePrefLines(entry) {
-        if (!entry || typeof entry !== "object") {
-          return [tr("anyOpenSpot")];
-        }
+        if (!entry || typeof entry !== "object") return [tr("anyOpenSpot")];
         const ptype = entry.pref_type;
-        if (ptype === "any") {
-          return [tr("anyOpenSpot")];
-        }
+        if (ptype === "any") return [tr("anyOpenSpot")];
         if (ptype === "combo" && Array.isArray(entry.rules)) {
           const lines = [];
           for (const r of entry.rules) {
@@ -1252,77 +1176,38 @@
             if (r.type === "map_platforms") {
               const m = r.map || "Unknown";
               const plats = Array.isArray(r.platforms) ? r.platforms : [];
-              if (plats.length) {
-                for (const p of plats) lines.push(`${m} — ${p} (Any Ch)`);
-              } else {
-                lines.push(`${m} (Any Spot)`);
-              }
+              if (plats.length) plats.forEach((p) => lines.push(`${m} — ${p} (Any Ch)`));
+              else lines.push(`${m} (Any Spot)`);
             } else if (r.type === "map" && Array.isArray(r.maps)) {
-              for (const m of r.maps) lines.push(`${m} (Any Spot)`);
+              r.maps.forEach((m) => lines.push(`${m} (Any Spot)`));
             } else if (r.type === "spot" && Array.isArray(r.spots)) {
-              for (const s of r.spots) {
-                lines.push(`${s.map} — Ch ${s.channel} (${s.platform})`);
-              }
+              r.spots.forEach((s) => lines.push(`${s.map} — Ch ${s.channel} (${s.platform})`));
             }
           }
           if (lines.length) return lines;
         }
-        if (ptype === "map") {
-          const maps = Array.isArray(entry.maps) && entry.maps.length
-            ? entry.maps
-            : (entry.map ? [entry.map] : []);
-          if (maps.length) return maps.map((m) => `${m} (Any Spot)`);
-        }
-        if (ptype === "map_platform") {
-          const m = entry.map || "Unknown";
-          const plats = Array.isArray(entry.platforms) && entry.platforms.length
-            ? entry.platforms
-            : (entry.platform ? [entry.platform] : []);
-          if (plats.length) return plats.map((p) => `${m} — ${p} (Any Ch)`);
-        }
-        if (ptype === "spot") {
-          const spots = Array.isArray(entry.spots) && entry.spots.length
-            ? entry.spots
-            : (entry.map && entry.channel != null && entry.platform
-                ? [{ map: entry.map, channel: entry.channel, platform: entry.platform }]
-                : []);
-          if (spots.length) {
-            return spots.map((s) => `${s.map} — Ch ${s.channel} (${s.platform})`);
-          }
-        }
         const rawPref = String(entry.label || "Any Open Spot").trim();
-        if (!rawPref || rawPref === "Any Open Spot") {
-          return [tr("anyOpenSpot")];
-        }
-        if (rawPref.includes(" • ")) {
-          return rawPref.split(" • ").map((part) => part.trim()).filter(Boolean);
-        }
-        if (rawPref.includes(" or ")) {
-          return rawPref.split(" or ").map((part) => part.trim()).filter(Boolean);
-        }
+        if (!rawPref || rawPref === "Any Open Spot") return [tr("anyOpenSpot")];
+        if (rawPref.includes(" • ")) return rawPref.split(" • ").map((s) => s.trim()).filter(Boolean);
+        if (rawPref.includes(" or ")) return rawPref.split(" or ").map((s) => s.trim()).filter(Boolean);
         return [rawPref];
       }
 
-      if (queueArr.length === 0) {
-        queueHtml = `<div class="empty">${escapeHtml(tr("queueEmpty"))}</div>`;
-      } else {
-        queueHtml = queueArr.map((entry, idx) => {
-          const queueDisplay = entry && (entry.name || entry.ign)
-            ? formatGrinderIgnWithRegion(entry)
-            : "Player";
-          const prefLines = splitQueuePrefLines(entry);
-          const prefLinesHtml = prefLines
-            .map((lineText) => `<div class="q-pref-line">${escapeHtml(lineText)}</div>`)
-            .join("");
-          return `
-          <div class="queue-row">
-            <span class="q-rank">#${idx + 1}</span>
-            <span class="q-name">${escapeHtml(queueDisplay)}</span>
-            <div class="q-pref">${prefLinesHtml}</div>
-          </div>
-        `;
-        }).join("");
-      }
+      const queueHtml = queueArr.length === 0
+        ? `<div class="empty">${escapeHtml(tr("queueEmpty"))}</div>`
+        : queueArr.map((entry, idx) => {
+            const queueDisplay = entry && (entry.name || entry.ign) ? formatGrinderIgnWithRegion(entry) : "Player";
+            const prefLinesHtml = splitQueuePrefLines(entry)
+              .map((lineText) => `<div class="q-pref-line">${escapeHtml(lineText)}</div>`)
+              .join("");
+            return `
+              <div class="queue-row">
+                <span class="q-rank">#${idx + 1}</span>
+                <span class="q-name">${escapeHtml(queueDisplay)}</span>
+                <div class="q-pref">${prefLinesHtml}</div>
+              </div>
+            `;
+          }).join("");
 
       return `
         <div class="summary-bar">
@@ -1359,29 +1244,19 @@
       pipWin.document.body.style.fontFamily = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif';
     }
 
-
-    let currentActivePage = "grind";
-
-
-    // --- Case-Sensitive EXP Tracker Password Gate ---
     const EXP_ACCESS_KEY = "EchoEXP";
-    const EXP_UNLOCK_STORAGE_KEY = "grindbot_exp_unlocked_v62";
+    const EXP_UNLOCK_STORAGE_KEY = "grindbot_exp_unlocked_v63";
     let xpUnlocked = false;
 
     function isExpUnlocked() {
       if (xpUnlocked) return true;
-      try {
-        return sessionStorage.getItem(EXP_UNLOCK_STORAGE_KEY) === "1";
-      } catch (_) {
-        return false;
-      }
+      try { return sessionStorage.getItem(EXP_UNLOCK_STORAGE_KEY) === "1"; } catch (_) { return false; }
     }
 
     function stopXpCaptureIfLocked() {
-      if (xpTimer) {
-        clearInterval(xpTimer);
-        xpTimer = null;
-      }
+      if (xpTimer) { clearInterval(xpTimer); xpTimer = null; }
+      if (xpDebounceTimer) { clearTimeout(xpDebounceTimer); xpDebounceTimer = null; }
+      if (xpAbortController) { try { xpAbortController.abort(); } catch (_) {} xpAbortController = null; }
       stopXpPreviewLoop();
       if (xpStream) {
         try { xpStream.getVideoTracks().forEach((t) => t.stop()); } catch (_) {}
@@ -1426,17 +1301,11 @@
     }
 
     document.getElementById("xpUnlockBtn")?.addEventListener("click", () => {
-      const val = document.getElementById("xpPassInput")?.value || "";
-      attemptExpUnlock(val, "xpPassErr");
+      attemptExpUnlock(document.getElementById("xpPassInput")?.value || "", "xpPassErr");
     });
-
     document.getElementById("xpPassInput")?.addEventListener("keydown", (ev) => {
-      if (ev.key === "Enter") {
-        const val = ev.currentTarget.value || "";
-        attemptExpUnlock(val, "xpPassErr");
-      }
+      if (ev.key === "Enter") attemptExpUnlock(ev.currentTarget.value || "", "xpPassErr");
     });
-
     document.getElementById("xpLockBtn")?.addEventListener("click", lockExpTracker);
 
     function buildPipExpHtml() {
@@ -1458,23 +1327,21 @@
       }
 
       const charVal = document.getElementById("xpCharVal")?.textContent || "—";
-      const rawJobVal = document.getElementById("xpJobVal")?.textContent || ""; const jobVal = (!rawJobVal || rawJobVal === "Detecting IGN...") ? "Ahrex" : rawJobVal;
+      const rawJobVal = document.getElementById("xpJobVal")?.textContent || "";
+      const jobVal = (!rawJobVal || rawJobVal === "Detecting IGN...") ? "Ahrex" : rawJobVal;
       const hrVal = document.getElementById("xpHrVal")?.textContent || "0";
       const pctHrVal = document.getElementById("xpPctHrVal")?.textContent || "0.00%";
       const etaVal = document.getElementById("xpEtaVal")?.textContent || "—";
       const activeVal = document.getElementById("xpActiveVal")?.textContent || "Active: 0m 0s";
       const statusText = document.getElementById("xpStatusBadge")?.textContent || "Ready";
       const latestLog = document.getElementById("xpLogBox")?.firstElementChild?.textContent || "No EXP logs yet.";
-
-      const macNotice = isMacUser
-        ? `<div class="pip-note">EXP Tracker OCR is disabled on macOS. Grind Tracker remains live above your game.</div>`
-        : "";
+      const macNotice = isMacUser ? `<div class="pip-note">EXP Tracker OCR is disabled on macOS. Grind Tracker remains live above your game.</div>` : "";
 
       return `
         <div class="pip-exp-card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
             <strong style="font-size:13px;color:#e6eaf2;">EXP OVERLAY</strong>
-            <span class="xp-badge ${statusText.toLowerCase().includes("track") ? "live" : "paused"}">${escapeHtml(statusText)}</span>
+            <span class="xp-badge ${statusText.toLowerCase().includes("track") || statusText.toLowerCase().includes("check") ? "live" : "paused"}">${escapeHtml(statusText)}</span>
           </div>
           ${macNotice}
           <div class="pip-exp-grid">
@@ -1512,7 +1379,7 @@
       pipWin.document.body.innerHTML = `
         <div class="pip-shell">
           <div class="pip-topbar" style="flex-wrap:wrap;">
-            <span class="pip-title" style="font-size:11px;overflow:hidden;text-overflow:ellipsis;max-width:170px;">GRINDBOT · v62</span>
+            <span class="pip-title" style="font-size:11px;overflow:hidden;text-overflow:ellipsis;max-width:170px;">GRINDBOT · v63</span>
             <div class="pip-tabs">
               <button id="pipGrindTab" class="pip-tab active" type="button" style="white-space:nowrap;">Grind</button>
               <button id="pipExpTab" class="pip-tab" type="button" style="white-space:nowrap;">EXP</button>
@@ -1522,12 +1389,8 @@
           <div id="pipExpView" class="pip-view"><div id="pipExpContent"></div></div>
         </div>
       `;
-      pipWin.document.getElementById("pipGrindTab")?.addEventListener("click", () => {
-        setActivePage("grind");
-      });
-      pipWin.document.getElementById("pipExpTab")?.addEventListener("click", () => {
-        setActivePage("exp");
-      });
+      pipWin.document.getElementById("pipGrindTab")?.addEventListener("click", () => setActivePage("grind"));
+      pipWin.document.getElementById("pipExpTab")?.addEventListener("click", () => setActivePage("exp"));
       pipWin.document.body.addEventListener("click", (ev) => {
         const btn = ev.target.closest("[data-pip-action]");
         if (!btn) return;
@@ -1549,9 +1412,7 @@
     function renderBoard(data) {
       const html = buildBoardHtml(data);
       const mainContainer = document.getElementById("boardContent");
-      if (mainContainer) {
-        mainContainer.innerHTML = html;
-      }
+      if (mainContainer) mainContainer.innerHTML = html;
       if (activePipWin && !activePipWin.closed) {
         syncPipStyles(activePipWin);
         const pipContainer = activePipWin.document.getElementById("pipBoardContent");
@@ -1568,34 +1429,15 @@
     }
 
     async function fetchFromUrl(url) {
-      const res = await fetch(withCacheBust(url), {
-        cache: "no-store",
-        headers: { "Cache-Control": "no-cache" },
-      });
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`);
-      }
+      const res = await fetch(withCacheBust(url), { cache: "no-store", headers: { "Cache-Control": "no-cache" } });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();
       const record = json && json.record && typeof json.record === "object" ? json.record : json;
-      const params = new URLSearchParams(window.location.search);
-      const guildId = (params.get("guild") || "").trim();
-      const guildScoped =
-        guildId &&
-        record &&
-        typeof record.guilds === "object" &&
-        record.guilds &&
-        record.guilds[guildId] &&
-        typeof record.guilds[guildId] === "object"
-          ? record.guilds[guildId]
-          : null;
+      const guildId = (new URLSearchParams(window.location.search).get("guild") || "").trim();
+      const guildScoped = guildId && record?.guilds?.[guildId] && typeof record.guilds[guildId] === "object" ? record.guilds[guildId] : null;
       const sourceObj = guildScoped || record || {};
-      const rawLang = String(
-        (guildScoped && guildScoped.language) ||
-        (record && record.language) ||
-        "en"
-      ).toLowerCase();
-      currentLang = rawLang === "ko" ? "ko" : "en";
-      applyStaticTranslations(currentLang);
+      const rawLang = String((guildScoped && guildScoped.language) || (record && record.language) || "en").toLowerCase();
+      applyStaticTranslations(rawLang === "ko" ? "ko" : "en");
       latestData = {
         active_grinders: sourceObj.active_grinders || {},
         waitlist_queue: sourceObj.waitlist_queue || [],
@@ -1621,18 +1463,12 @@
         renderBoard(latestData || getSampleData());
         return;
       }
-
       if ("documentPictureInPicture" in window && window.documentPictureInPicture.requestWindow) {
-        const pipWin = await window.documentPictureInPicture.requestWindow({
-          width: 560,
-          height: 640,
-        });
+        const pipWin = await window.documentPictureInPicture.requestWindow({ width: 560, height: 640 });
         activePipWin = pipWin;
         mountPipShell(pipWin);
         renderBoard(latestData || getSampleData());
-        pipWin.addEventListener("pagehide", () => {
-          activePipWin = null;
-        }, { once: true });
+        pipWin.addEventListener("pagehide", () => { activePipWin = null; }, { once: true });
       } else {
         const popup = window.open("", "GrindBotOverlayPopup", "width=560,height=640,resizable=yes,scrollbars=yes");
         if (popup) {
@@ -1644,89 +1480,50 @@
     }
 
     document.getElementById("popOutBtn").addEventListener("click", async () => {
-      try {
-        await openPipWindow();
-      } catch (err) {
-        document.getElementById("statusLine").textContent = tr("popoutBlocked", err.message);
-      }
+      try { await openPipWindow(); } catch (err) { document.getElementById("statusLine").textContent = tr("popoutBlocked", err.message); }
     });
-
-    document.getElementById("compactBtn").addEventListener("click", () => {
-      document.body.classList.toggle("compact");
-    });
-
+    document.getElementById("compactBtn").addEventListener("click", () => document.body.classList.toggle("compact"));
     document.getElementById("demoBtn").addEventListener("click", () => {
-      if (syncTimer) {
-        clearInterval(syncTimer);
-        syncTimer = null;
-      }
+      if (syncTimer) { clearInterval(syncTimer); syncTimer = null; }
       latestData = getSampleData();
       renderBoard(latestData);
       document.getElementById("statusLine").textContent = tr("showingDemo");
     });
-
     document.getElementById("connectBtn").addEventListener("click", async () => {
       const url = document.getElementById("jsonUrlInput").value.trim();
       if (!url) return;
-      try {
-        await fetchFromUrl(url);
-        startPolling(url);
-      } catch (err) {
-        document.getElementById("statusLine").textContent = tr("syncError", err.message);
-      }
+      try { await fetchFromUrl(url); startPolling(url); } catch (err) { document.getElementById("statusLine").textContent = tr("syncError", err.message); }
     });
 
-    tickTimer = setInterval(() => {
-      if (latestData) {
-        renderBoard(latestData);
-      }
-    }, 5000);
-
+    tickTimer = setInterval(() => { if (latestData) renderBoard(latestData); }, 5000);
     fetchFromUrl(LIVE_JSON_URL)
-      .then(() => {
-        startPolling(LIVE_JSON_URL);
-      })
+      .then(() => startPolling(LIVE_JSON_URL))
       .catch((err) => {
         latestData = getSampleData();
         renderBoard(latestData);
         document.getElementById("statusLine").textContent = tr("unreachable", err.message);
       });
 
-    // --- Page Switcher (Grind Tracker <-> EXP Tracker) ---
     function setActivePage(pageName) {
       const isExp = pageName === "exp";
       document.getElementById("grindPageView")?.classList.toggle("active", !isExp);
       document.getElementById("expPageView")?.classList.toggle("active", isExp);
       const gBtn = document.getElementById("grindTabBtn");
       const eBtn = document.getElementById("expTabBtn");
-      if (gBtn) {
-        gBtn.classList.toggle("active", !isExp);
-        gBtn.setAttribute("aria-selected", String(!isExp));
-      }
-      if (eBtn) {
-        eBtn.classList.toggle("active", isExp);
-        eBtn.setAttribute("aria-selected", String(isExp));
-      }
+      if (gBtn) { gBtn.classList.toggle("active", !isExp); gBtn.setAttribute("aria-selected", String(!isExp)); }
+      if (eBtn) { eBtn.classList.toggle("active", isExp); eBtn.setAttribute("aria-selected", String(isExp)); }
       currentActivePage = isExp ? "exp" : "grind";
       if (activePipWin && !activePipWin.closed) {
         const pipExpContainer = activePipWin.document.getElementById("pipExpContent");
         if (pipExpContainer) pipExpContainer.innerHTML = buildPipExpHtml();
         syncPipTabs(activePipWin, currentActivePage);
       }
-      try {
-        localStorage.setItem("grindboard_active_page", isExp ? "exp" : "grind");
-      } catch (_) {}
+      try { localStorage.setItem("grindboard_active_page", isExp ? "exp" : "grind"); } catch (_) {}
     }
 
     document.getElementById("grindTabBtn")?.addEventListener("click", () => setActivePage("grind"));
     document.getElementById("expTabBtn")?.addEventListener("click", () => setActivePage("exp"));
-
-    try {
-      const savedPage = localStorage.getItem("grindboard_active_page");
-      if (savedPage === "exp") setActivePage("exp");
-    } catch (_) {}
-
-    // --- EXP Tracker (Chrome Window Share + HUD Gate + Level/Character Guards) ---
+    try { if (localStorage.getItem("grindboard_active_page") === "exp") setActivePage("exp"); } catch (_) {}
 
     function detectDesktopBrowser() {
       const ua = navigator.userAgent || "";
@@ -1738,7 +1535,6 @@
     const browserBadge = document.getElementById("xpBrowserBadge");
     if (browserBadge) browserBadge.textContent = `Browser: ${browserName}`;
 
-    // --- macOS Guard for EXP Tracker ---
     function isMacClient() {
       const platform = String(navigator.userAgentData?.platform || navigator.platform || "").toLowerCase();
       const ua = String(navigator.userAgent || "").toLowerCase();
@@ -1747,19 +1543,13 @@
 
     const isMacUser = isMacClient();
     if (isMacUser) {
-      const shareBtn = document.getElementById("xpShareBtn");
-      const pauseBtn = document.getElementById("xpPauseBtn");
-      const scanBtn = document.getElementById("xpScanNowBtn");
-      const resetBtn = document.getElementById("xpResetBtn");
-      const forceCb = document.getElementById("xpForceTrack");
-      if (shareBtn) shareBtn.disabled = true;
-      if (pauseBtn) pauseBtn.disabled = true;
-      if (scanBtn) scanBtn.disabled = true;
-      if (resetBtn) resetBtn.disabled = true;
-      if (forceCb) forceCb.disabled = true;
+      ["xpShareBtn", "xpPauseBtn", "xpScanNowBtn", "xpResetBtn", "xpForceTrack"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = true;
+      });
       setXpStatus("macOS Disabled", "paused");
       if (browserBadge) browserBadge.textContent = `Browser: ${browserName} (macOS Blocked)`;
-      xpLog(`[${BUILD_VERSION}] EXP Tracker is disabled on macOS. Use Windows Chrome/Edge (1280×720+) for EXP OCR; Grind Tracker remains available.`);
+      xpLog(`[${BUILD_VERSION}] EXP Tracker is disabled on macOS. Use Windows Chrome/Edge (1280×720+) for EXP OCR.`);
     }
 
     const xpVideo = document.createElement("video");
@@ -1770,12 +1560,20 @@
     const xpFrameCtx = xpFrameCanvas.getContext("2d", { willReadFrequently: true });
 
     let xpStream = null;
-
     let xpTimer = null;
+    let xpDebounceTimer = null;
+    let xpAbortController = null;
     let xpPaused = false;
     let xpBusy = false;
     let xpHudVerified = false;
     let xpBadStreak = 0;
+
+    // Quota Shield & Snappy Feel State
+    let xpVisionCooldownUntil = 0;
+    let xpLastCropHash = null;
+    let xpCachedVisionPayload = null;
+    let xpCachedVisionAt = 0;
+    let xpPrevYellowEnergy = null;
 
     let xpSession = {
       ign: null,
@@ -1786,7 +1584,11 @@
       activeSec: 0,
       lastTickAt: null,
       lastChangeAt: null,
+      lastVisionAt: null,
       samples: [],
+      _pendingLv: 0,
+      _pendingLvCandidate: null,
+      _outlierStreak: 0,
     };
 
     function xpLog(msg) {
@@ -1804,84 +1606,6 @@
       badge.className = `xp-badge ${cls}`.trim();
     }
 
-
-
-    function prepXpCrop(srcX, srcY, srcW, srcH, targetCanvas, scale = 4) {
-      const pad = 12;
-      const drawW = Math.max(1, Math.round(srcW * scale));
-      const drawH = Math.max(1, Math.round(srcH * scale));
-      targetCanvas.width = drawW + pad * 2;
-      targetCanvas.height = drawH + pad * 2;
-      const ctx = targetCanvas.getContext("2d", { willReadFrequently: true });
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, targetCanvas.width, targetCanvas.height);
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(
-        xpFrameCanvas,
-        Math.max(0, Math.round(srcX)),
-        Math.max(0, Math.round(srcY)),
-        Math.max(1, Math.round(srcW)),
-        Math.max(1, Math.round(srcH)),
-        pad,
-        pad,
-        drawW,
-        drawH
-      );
-      const img = ctx.getImageData(pad, pad, drawW, drawH);
-      const d = img.data;
-      // Convert to grayscale and find min/max luminance for adaptive contrast stretch
-      let minL = 255, maxL = 0;
-      for (let i = 0; i < d.length; i += 4) {
-        const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-        if (lum < minL) minL = lum;
-        if (lum > maxL) maxL = lum;
-      }
-      const range = Math.max(1, maxL - minL);
-      // Invert so light HUD text becomes dark ink on a white background (best for Tesseract)
-      for (let i = 0; i < d.length; i += 4) {
-        const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-        const norm = (lum - minL) / range;
-        const v = Math.round((1 - norm) * 255);
-        d[i] = d[i + 1] = d[i + 2] = v;
-      }
-      ctx.putImageData(img, pad, pad);
-      return targetCanvas;
-    }
-
-    function parseXpReadout(rawText) {
-      let raw = String(rawText || "").trim();
-
-      // Extract percentage near '%' or inside brackets if present
-      let pct = null;
-      const pctMatch = raw.match(/\[?\s*(\d{1,3}(?:[.,\s]\d{1,2})?)\s*%/) || raw.match(/(\d{1,2})\s+%\s*\[?$/);
-      if (pctMatch) {
-        const normPct = pctMatch[1].replace(/\s+/g, ".").replace(",", ".");
-        const candidate = parseFloat(normPct);
-        if (Number.isFinite(candidate) && candidate >= 0 && candidate <= 100) {
-          pct = candidate;
-        }
-      }
-
-      // Anchor on the EXP prefix and slice before any '[' bracket so fused trailing digits don't attach
-      const expPrefixMatch = raw.match(/^(?:exp\.?\s*)?([^\[]+)/i);
-      let head = (expPrefixMatch ? expPrefixMatch[1] : raw).trim();
-
-      // If OCR fused a trailing percentage token onto the number (e.g. "241.925022 25%"), cut at whitespace
-      const firstToken = head.split(/\s+/)[0] || head;
-
-      // Prefer an explicit 1-3.333 or 1-3,333 group at the start of the token
-      const groupedMatch = firstToken.match(/^(\d{1,3}(?:[,.]\d{3}){1,2})/);
-      if (groupedMatch) {
-        const exp = parseInt(groupedMatch[1].replace(/[^\d]/g, ""), 10);
-        if (Number.isFinite(exp) && exp > 0) return { exp, pct };
-      }
-
-      // Fallback: strip non-digits and cap at 7 digits to avoid fused bracket/pct bleed
-      const digits = firstToken.replace(/[^\d]/g, "").slice(0, 7);
-      const exp = digits ? parseInt(digits, 10) : null;
-      return { exp: Number.isFinite(exp) && exp > 0 ? exp : null, pct };
-    }
-
     function looksLikeMapleStoryHud(videoEl, nudgePx = 0) {
       const W = videoEl.videoWidth;
       const H = videoEl.videoHeight;
@@ -1897,13 +1621,11 @@
       if (expW <= 0 || barH <= 0) return false;
 
       const data = xpFrameCtx.getImageData(expX, barY, expW, barH).data;
-      let darkPx = 0;
-      let yellowPx = 0;
+      let darkPx = 0, yellowPx = 0;
       const totalPx = data.length / 4;
       for (let i = 0; i < data.length; i += 4) {
         const r = data[i], g = data[i + 1], b = data[i + 2];
-        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-        if (lum < 85) darkPx++;
+        if (0.299 * r + 0.587 * g + 0.114 * b < 85) darkPx++;
         if (r > 165 && g > 145 && b < 110) yellowPx++;
       }
       return (darkPx / totalPx) > 0.15 && (yellowPx / totalPx) > 0.01;
@@ -1919,10 +1641,16 @@
         activeSec: 0,
         lastTickAt: null,
         lastChangeAt: null,
+        lastVisionAt: null,
         samples: [],
         _pendingLv: 0,
         _pendingLvCandidate: null,
+        _outlierStreak: 0,
       };
+      xpLastCropHash = null;
+      xpCachedVisionPayload = null;
+      xpCachedVisionAt = 0;
+      xpPrevYellowEnergy = null;
       document.getElementById("xpCharVal").textContent = "—";
       document.getElementById("xpHrVal").textContent = "0";
       document.getElementById("xpMinVal").textContent = "0 / min";
@@ -1930,9 +1658,6 @@
       document.getElementById("xpPctVal").textContent = "Current: —";
       document.getElementById("xpEtaVal").textContent = "—";
       document.getElementById("xpActiveVal").textContent = "Active: 0m 0s";
-      xpProvisionalBaseline = null;
-      xpConsensusWindow = [];
-      xpPrevYellowEnergy = null;
       xpLog(reason);
     }
 
@@ -1959,23 +1684,24 @@
       xpSession.samples = xpSession.samples.filter((s) => now - s.t <= 10 * 60 * 1000);
       const rollingExp = xpSession.samples.reduce((acc, s) => acc + s.delta, 0);
       const windowSec = Math.max(1, Math.min(xpSession.activeSec, 10 * 60));
-      const xpPerHr = (xpSession.activeSec >= 10 && rollingExp > 0) ? Math.round((rollingExp / windowSec) * 3600) : 0;
+      const hasEstimate = xpSession.activeSec >= 10 && rollingExp > 0;
+      const xpPerHr = hasEstimate ? Math.round((rollingExp / windowSec) * 3600) : 0;
       const xpPerMin = Math.round(xpPerHr / 60);
       const sinceScanSec = xpSession.lastVisionAt ? Math.max(0, Math.round((now - xpSession.lastVisionAt) / 1000)) : null;
+      const estTag = xpSession.activeSec < 30 && hasEstimate ? " ~est" : "";
 
       document.getElementById("xpCharVal").textContent = xpSession.level ? `LV. ${xpSession.level}` : "—";
       document.getElementById("xpJobVal").textContent = xpSession.ign || "Detecting IGN...";
-      document.getElementById("xpHrVal").textContent = xpPerHr.toLocaleString();
+      document.getElementById("xpHrVal").textContent = `${xpPerHr.toLocaleString()}${estTag}`;
       document.getElementById("xpMinVal").textContent = sinceScanSec != null ? `${xpPerMin.toLocaleString()} / min · ${sinceScanSec}s ago` : `${xpPerMin.toLocaleString()} / min`;
       document.getElementById("xpPctVal").textContent = (xpSession.lastPct != null && xpSession.lastExp != null) ? `Current: ${xpSession.lastPct.toFixed(2)}%` : "Current: —";
 
-      if (xpSession.activeSec < 30) {
-        const rem = Math.max(0, Math.ceil(30 - xpSession.activeSec));
-        document.getElementById("xpPctHrVal").textContent = `Warming up (${rem}s)`;
+      if (xpSession.activeSec < 30 && !hasEstimate) {
+        document.getElementById("xpPctHrVal").textContent = `Warming up (${Math.max(0, Math.ceil(30 - xpSession.activeSec))}s)`;
       } else if (xpSession.lastPct != null && xpSession.startPct != null) {
         const gainedPct = Math.max(0, xpSession.lastPct - xpSession.startPct);
-        const pctPerHr = gainedPct / (xpSession.activeSec / 3600);
-        document.getElementById("xpPctHrVal").textContent = `${pctPerHr.toFixed(2)}%`;
+        const pctPerHr = gainedPct / Math.max(1 / 3600, xpSession.activeSec / 3600);
+        document.getElementById("xpPctHrVal").textContent = `${pctPerHr.toFixed(2)}%${estTag}`;
       }
 
       if (xpSession.lastPct != null && xpPerHr > 0 && xpSession.lastExp != null && xpSession.lastPct > 0 && xpSession.lastPct < 100) {
@@ -1992,7 +1718,6 @@
         if (pipExpContainer) pipExpContainer.innerHTML = buildPipExpHtml();
       }
     }
-
 
     async function waitForDecodedFrame(videoEl, track, timeoutMs = 3000) {
       if (track && track.muted) {
@@ -2028,15 +1753,11 @@
       return { mean: sum / px, max, nonZeroRatio: nonZero / px };
     }
 
-
     let xpPreviewRaf = null;
     let xpLastStatsAt = 0;
 
     function stopXpPreviewLoop() {
-      if (xpPreviewRaf) {
-        cancelAnimationFrame(xpPreviewRaf);
-        xpPreviewRaf = null;
-      }
+      if (xpPreviewRaf) { cancelAnimationFrame(xpPreviewRaf); xpPreviewRaf = null; }
     }
 
     function startXpPreviewLoop() {
@@ -2049,36 +1770,23 @@
       const hCtx = hudZoomCanvas ? hudZoomCanvas.getContext("2d", { willReadFrequently: true }) : null;
 
       const tick = () => {
-        if (!xpStream) {
-          xpPreviewRaf = null;
-          return;
-        }
+        if (!xpStream) { xpPreviewRaf = null; return; }
         if (xpVideo.readyState >= 2 && xpVideo.videoWidth > 0 && xpVideo.videoHeight > 0) {
-          const W = xpVideo.videoWidth;
-          const H = xpVideo.videoHeight;
+          const W = xpVideo.videoWidth, H = xpVideo.videoHeight;
           const crisp = Boolean(document.getElementById("xpCrispPreview")?.checked);
           const nudge = Number(document.getElementById("xpHudNudge")?.value || 0);
 
-          // Full preview: 1:1 native pixels when Crisp Preview is checked, otherwise fit-width
           if (crisp) {
-            if (previewCanvas.width !== W || previewCanvas.height !== H) {
-              previewCanvas.width = W;
-              previewCanvas.height = H;
-            }
+            if (previewCanvas.width !== W || previewCanvas.height !== H) { previewCanvas.width = W; previewCanvas.height = H; }
             previewCanvas.style.width = `${W}px`;
             previewCanvas.style.height = `${H}px`;
             previewCanvas.style.imageRendering = "pixelated";
             pCtx.imageSmoothingEnabled = false;
             pCtx.drawImage(xpVideo, 0, 0, W, H);
           } else {
-            const maxW = 960;
-            const scale = W > maxW ? maxW / W : 1;
-            const pw = Math.max(1, Math.round(W * scale));
-            const ph = Math.max(1, Math.round(H * scale));
-            if (previewCanvas.width !== pw || previewCanvas.height !== ph) {
-              previewCanvas.width = pw;
-              previewCanvas.height = ph;
-            }
+            const scale = W > 960 ? 960 / W : 1;
+            const pw = Math.max(1, Math.round(W * scale)), ph = Math.max(1, Math.round(H * scale));
+            if (previewCanvas.width !== pw || previewCanvas.height !== ph) { previewCanvas.width = pw; previewCanvas.height = ph; }
             previewCanvas.style.width = "100%";
             previewCanvas.style.height = "auto";
             previewCanvas.style.imageRendering = "auto";
@@ -2086,48 +1794,24 @@
             pCtx.drawImage(xpVideo, 0, 0, pw, ph);
           }
 
-          // Dedicated 1:1 raw bottom HUD bar zoom strip
           if (hudZoomCanvas && hCtx) {
             const barH = Math.max(24, Math.round(H * 0.056));
             const barY = Math.max(0, H - barH - Math.round(H * 0.004) + nudge);
             const cropX = Math.max(0, Math.round(W * 0.24));
             const cropW = Math.min(W - cropX, Math.round(W * 0.52));
             const zoom = 2;
-            const zw = Math.max(1, cropW * zoom);
-            const zh = Math.max(1, barH * zoom);
-            if (hudZoomCanvas.width !== zw || hudZoomCanvas.height !== zh) {
-              hudZoomCanvas.width = zw;
-              hudZoomCanvas.height = zh;
-            }
+            const zw = Math.max(1, cropW * zoom), zh = Math.max(1, barH * zoom);
+            if (hudZoomCanvas.width !== zw || hudZoomCanvas.height !== zh) { hudZoomCanvas.width = zw; hudZoomCanvas.height = zh; }
             hCtx.imageSmoothingEnabled = false;
             hCtx.drawImage(xpVideo, cropX, barY, cropW, barH, 0, 0, zw, zh);
-
-            // Overlay exact OCR crop boxes on the 2x zoom strip for visual verification
-            const drawBox = (rx, ry, rw, rh, color, label) => {
-              const bx = Math.round((rx - cropX) * zoom);
-              const by = Math.round((ry - barY) * zoom);
-              const bw = Math.round(rw * zoom);
-              const bh = Math.round(rh * zoom);
-              hCtx.strokeStyle = color;
-              hCtx.lineWidth = 2;
-              hCtx.strokeRect(bx, by, bw, bh);
-              hCtx.fillStyle = color;
-              hCtx.font = "bold 11px monospace";
-              hCtx.fillText(label, bx, Math.max(11, by - 3));
-            };
-            drawBox(W * 0.292, barY + barH * 0.42, W * 0.021, barH * 0.38, "#f5b041", "LV");
-            drawBox(W * 0.315, barY + barH * 0.62, W * 0.056, barH * 0.32, "#3498db", "IGN");
-            const expRect = findExpBarLandmark(W, H, barY, barH, nudge);
-            drawBox(expRect.expX, expRect.expY, expRect.expW, expRect.expH, "#2ecc71", expRect.fallback ? "EXP?" : "EXP");
           }
 
           const now = Date.now();
           if (statsEl && now - xpLastStatsAt >= 500) {
             xpLastStatsAt = now;
             const st = canvasStats(previewCanvas);
-            const stateTxt = st.max < 15 && st.nonZeroRatio < 0.01 ? "BLACK FRAME" : "LIVE SIGNAL";
-            const stateColor = stateTxt === "BLACK FRAME" ? "#e74c3c" : "#2ecc71";
-            statsEl.innerHTML = `<strong style="color:${stateColor};">${stateTxt}</strong> · ${W}×${H} · maxLum=${st.max.toFixed(0)} · mean=${st.mean.toFixed(1)} · nonBlack=${(st.nonZeroRatio * 100).toFixed(1)}% · ${crisp ? "1:1 native pixels" : "fit-width"}`;
+            const isBlack = st.max < 15 && st.nonZeroRatio < 0.01;
+            statsEl.innerHTML = `<strong style="color:${isBlack ? "#e74c3c" : "#2ecc71"};">${isBlack ? "BLACK FRAME" : "LIVE SIGNAL"}</strong> · ${W}×${H} · maxLum=${st.max.toFixed(0)} · mean=${st.mean.toFixed(1)}`;
           }
         }
         xpPreviewRaf = requestAnimationFrame(tick);
@@ -2135,429 +1819,14 @@
       xpPreviewRaf = requestAnimationFrame(tick);
     }
 
-
-
-    let xpCachedLandmark = null; // { w, h, nudge, expX, expY, expW, expH, score }
-
-    function findCashShopDividerX(W, H, barY, barH) {
-      // Look for the dark vertical divider seam right before the red CASH SHOP tile.
-      const x0 = Math.max(0, Math.round(W * 0.56));
-      const x1 = Math.min(W - 2, Math.round(W * 0.69));
-      const y0 = Math.max(0, Math.round(barY + barH * 0.08));
-      const y1 = Math.min(H, Math.round(barY + barH * 0.92));
-      const w = Math.max(1, x1 - x0);
-      const h = Math.max(1, y1 - y0);
-      const img = xpFrameCtx.getImageData(x0, y0, w, h);
-      const d = img.data;
-
-      let bestX = null;
-      let bestScore = -1;
-      for (let x = 1; x < w - 1; x++) {
-        let darkEdge = 0;
-        let redTile = 0;
-        for (let y = 0; y < h; y++) {
-          const idxL = (y * w + (x - 1)) * 4;
-          const idxC = (y * w + x) * 4;
-          const idxR = (y * w + Math.min(w - 1, x + 2)) * 4;
-          const lumL = 0.299 * d[idxL] + 0.587 * d[idxL + 1] + 0.114 * d[idxL + 2];
-          const lumC = 0.299 * d[idxC] + 0.587 * d[idxC + 1] + 0.114 * d[idxC + 2];
-          if (lumC < 75 && lumL > 95) darkEdge++;
-          if (d[idxR] > 145 && d[idxR + 1] < 95 && d[idxR + 2] < 95) redTile++;
-        }
-        const score = darkEdge * 1.5 + redTile * 0.6;
-        if (score > bestScore) {
-          bestScore = score;
-          bestX = x0 + x;
-        }
-      }
-      return bestScore > h * 0.4 ? bestX : null;
-    }
-
-    function findYellowExpBarBox(W, H, barY, barH) {
-      // Detect the yellow/lime EXP fill bar right below the EXP text.
-      const x0 = Math.max(0, Math.round(W * 0.47));
-      const x1 = Math.min(W, Math.round(W * 0.65));
-      const y0 = Math.max(0, Math.round(barY + barH * 0.58));
-      const y1 = Math.min(H, Math.round(barY + barH * 0.99));
-      const w = Math.max(1, x1 - x0);
-      const h = Math.max(1, y1 - y0);
-      const img = xpFrameCtx.getImageData(x0, y0, w, h);
-      const d = img.data;
-
-      let minX = w, maxX = -1, minY = h, maxY = -1, hits = 0;
-      for (let y = 0; y < h; y++) {
-        for (let x = 0; x < w; x++) {
-          const i = (y * w + x) * 4;
-          const r = d[i], g = d[i + 1], b = d[i + 2];
-          if (r >= 150 && g >= 140 && b <= 125 && (r - b) >= 45 && (g - b) >= 45) {
-            hits++;
-            if (x < minX) minX = x;
-            if (x > maxX) maxX = x;
-            if (y < minY) minY = y;
-            if (y > maxY) maxY = y;
-          }
-        }
-      }
-      if (hits < 25 || maxX <= minX) return null;
-
-      const dividerX = findCashShopDividerX(W, H, barY, barH);
-      const aspect = W / Math.max(1, H);
-      const maxCapRight = Math.min(W, Math.round(W * (aspect >= 2.0 ? 0.604 : 0.618)));
-      const barLeft = x0 + minX;
-      const barRight = dividerX != null
-        ? Math.min(maxCapRight, dividerX - Math.max(4, Math.round(W * 0.004)))
-        : Math.min(maxCapRight, x0 + maxX + Math.round(W * 0.045));
-
-      return {
-        leftX: barLeft,
-        rightX: Math.max(barLeft + 60, barRight),
-        topY: y0 + minY,
-        bottomY: y0 + maxY,
-        hits,
-      };
-    }
-
-    function findExpBarLandmark(W, H, barY, barH, nudgePx = 0) {
-      const barBox = findYellowExpBarBox(W, H, barY, barH);
-      const aspect = W / Math.max(1, H);
-      const isUltrawide = aspect >= 2.0;
-
-      if (barBox) {
-        const expX = Math.max(0, barBox.leftX - Math.round(W * 0.004));
-        const expW = Math.max(45, Math.min(W - expX, barBox.rightX - expX));
-        const expY = Math.max(0, barY + barH * 0.28);
-        const expH = Math.max(12, barH * 0.34);
-
-        const rect = {
-          w: W,
-          h: H,
-          nudge: nudgePx,
-          expX,
-          expY,
-          expW,
-          expH,
-          barBox,
-          fallback: false,
-        };
-        xpCachedLandmark = rect;
-        return rect;
-      }
-
-      if (
-        xpCachedLandmark &&
-        xpCachedLandmark.w === W &&
-        xpCachedLandmark.h === H &&
-        xpCachedLandmark.nudge === nudgePx
-      ) {
-        return xpCachedLandmark;
-      }
-
-      const fallback = getAspectAdjustedExpRect(W, H, nudgePx);
-      return {
-        w: W,
-        h: H,
-        nudge: nudgePx,
-        expX: fallback.expX,
-        expY: fallback.expY,
-        expW: fallback.expW,
-        expH: fallback.expH,
-        fallback: true,
-      };
-    }
-
-    function getAspectAdjustedExpRect(W, H, nudgePx = 0) {
-      const barH = Math.max(24, Math.round(H * 0.056));
-      const barY = Math.max(0, H - barH - Math.round(H * 0.004) + nudgePx);
-      const aspect = W / Math.max(1, H);
-      const isUltrawide = aspect >= 2.0;
-      const expX = W * (isUltrawide ? 0.533 : 0.528);
-      const expY = barY + barH * 0.30;
-      const expW = W * (isUltrawide ? 0.066 : 0.082);
-      const expH = barH * 0.32;
-      return { barH, barY, expX, expY, expW, expH, aspect, isUltrawide };
-    }
-
-    function buildColorMaskedExpCanvases(srcX, srcY, srcW, srcH, scale = 6) {
-      const x = Math.max(0, Math.round(srcX));
-      const y = Math.max(0, Math.round(srcY));
-      const w = Math.max(1, Math.round(srcW));
-      const h = Math.max(1, Math.round(srcH));
-
-      const raw = xpFrameCtx.getImageData(x, y, w, h);
-      const d = raw.data;
-
-      // Build white EXP mask (dark ink on white bg for Tesseract)
-      const whiteMask = document.createElement("canvas");
-      whiteMask.width = w;
-      whiteMask.height = h;
-      const wCtx = whiteMask.getContext("2d", { willReadFrequently: true });
-      const wImg = wCtx.createImageData(w, h);
-
-      // Build green [PCT%] mask using relative green dominance (handles SDR/HDR/ultrawide scaling)
-      const greenMask = document.createElement("canvas");
-      greenMask.width = w;
-      greenMask.height = h;
-      const gCtx = greenMask.getContext("2d", { willReadFrequently: true });
-      const gImg = gCtx.createImageData(w, h);
-
-      const colGreen = new Int32Array(w);
-
-      for (let i = 0; i < d.length; i += 4) {
-        const px = i >> 2;
-        const pxX = px % w;
-        const r = d[i], g = d[i + 1], b = d[i + 2];
-        const maxC = Math.max(r, g, b);
-        const minC = Math.min(r, g, b);
-        const sat = maxC - minC;
-
-        const isWhite = r >= 195 && g >= 195 && b >= 195 && sat <= 24;
-        const wVal = isWhite ? 0 : 255;
-        wImg.data[i] = wImg.data[i + 1] = wImg.data[i + 2] = wVal;
-        wImg.data[i + 3] = 255;
-
-        // Green [22.80%] text: g noticeably above r and b, even at dim/anti-aliased edges
-        const isGreen = g >= 75 && (g - r) >= 6 && (g - b) >= 6;
-        const gVal = isGreen ? 0 : 255;
-        gImg.data[i] = gImg.data[i + 1] = gImg.data[i + 2] = gVal;
-        gImg.data[i + 3] = 255;
-        if (isGreen) colGreen[pxX]++;
-      }
-
-      wCtx.putImageData(wImg, 0, 0);
-      gCtx.putImageData(gImg, 0, 0);
-
-      // Locate the left edge of the green [PCT%] bracket using a sustained green cluster
-      // past 56% of the crop width so EXP digits (e.g. 312,812) are never clipped on the right.
-      let pctStart = Math.round(w * 0.60);
-      for (let cx = Math.round(w * 0.56); cx < w - 10; cx++) {
-        if (colGreen[cx] >= 4 && colGreen[cx + 1] >= 4 && colGreen[cx + 2] >= 3) {
-          pctStart = Math.max(Math.round(w * 0.55), cx - 2);
-          break;
-        }
-      }
-
-      // Keep full left edge (expStart = 0) so leading digits of 6-7 digit EXP are never lost.
-      const expStart = 0;
-      const expEnd = Math.max(24, pctStart - 1);
-      const expWidth = Math.max(24, expEnd - expStart);
-      const expTrim = document.createElement("canvas");
-      expTrim.width = expWidth;
-      expTrim.height = h;
-      expTrim.getContext("2d").drawImage(whiteMask, expStart, 0, expWidth, h, 0, 0, expWidth, h);
-
-      const pctWidth = Math.max(12, w - pctStart);
-      const pctTrim = document.createElement("canvas");
-      pctTrim.width = pctWidth;
-      pctTrim.height = h;
-      pctTrim.getContext("2d").drawImage(greenMask, pctStart, 0, pctWidth, h, 0, 0, pctWidth, h);
-
-      const upscale = (maskCanvas, targetCanvas) => {
-        const pad = 18;
-        const dw = Math.max(1, Math.round(maskCanvas.width * scale));
-        const dh = Math.max(1, Math.round(maskCanvas.height * scale));
-        targetCanvas.width = dw + pad * 2;
-        targetCanvas.height = dh + pad * 2;
-        const tCtx = targetCanvas.getContext("2d");
-        tCtx.fillStyle = "#ffffff";
-        tCtx.fillRect(0, 0, targetCanvas.width, targetCanvas.height);
-        tCtx.imageSmoothingEnabled = false;
-        tCtx.drawImage(maskCanvas, 0, 0, maskCanvas.width, maskCanvas.height, pad, pad, dw, dh);
-        return targetCanvas;
-      };
-
-      const expMaskedCanvas = upscale(expTrim, document.getElementById("xpCropExp"));
-      const pctMaskedCanvas = upscale(pctTrim, document.createElement("canvas"));
-      return { expMaskedCanvas, pctMaskedCanvas };
-    }
-
-    // --- Zero-Script Connected-Component Glyph Engine (Overlay-Native) ---
-    // --- Built-in Sprite Sheet Support (Zero-Download, LocalStorage-Backed) ---
-    const XP_SPRITE_STORAGE_KEY = "grindbot_xp_glyph_bank_v1";
-    // Populate with exported { "0": [vec...], ... } JSON from DevTools if desired.
-    const XP_BUILTIN_SPRITES = {};
-
-    function loadPersistedGlyphBank() {
-      // Seed built-ins first
-      for (const [ch, list] of Object.entries(XP_BUILTIN_SPRITES)) {
-        if (!Array.isArray(list)) continue;
-        xpGlyphBank[ch] = list.map((arr) => Float32Array.from(arr));
-      }
-      try {
-        const raw = localStorage.getItem(XP_SPRITE_STORAGE_KEY);
-        if (!raw) return;
-        const parsed = JSON.parse(raw);
-        if (!parsed || typeof parsed !== "object") return;
-        for (const [ch, list] of Object.entries(parsed)) {
-          if (!Array.isArray(list)) continue;
-          const bucket = xpGlyphBank[ch] || (xpGlyphBank[ch] = []);
-          for (const vec of list) {
-            if (Array.isArray(vec) && vec.length === 12 * 18 && bucket.length < 8) {
-              bucket.push(Float32Array.from(vec));
-            }
-          }
-        }
-      } catch (_) {}
-    }
-
-    function persistGlyphBank() {
-      try {
-        const out = {};
-        for (const [ch, list] of Object.entries(xpGlyphBank)) {
-          out[ch] = list.slice(0, 6).map((f32) => Array.from(f32));
-        }
-        localStorage.setItem(XP_SPRITE_STORAGE_KEY, JSON.stringify(out));
-      } catch (_) {}
-    }
-
-    const xpGlyphBank = {}; // char -> Array of Float32Array (normalized 12x18 ink vectors)
-    let xpConsensusWindow = []; // recent { exp, pct, source }
-    loadPersistedGlyphBank();
-
-    function extractGlyphBoxesFromMask(canvas, inkThreshold = 140) {
-      const ctx = canvas.getContext("2d", { willReadFrequently: true });
-      const w = canvas.width;
-      const h = canvas.height;
-      const d = ctx.getImageData(0, 0, w, h).data;
-      const ink = new Uint8Array(w * h);
-
-      for (let i = 0; i < d.length; i += 4) {
-        const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-        if (lum < inkThreshold) ink[i >> 2] = 1;
-      }
-
-      // Column projection to slice touching/spaced HUD glyphs cleanly
-      const colInk = new Int32Array(w);
-      for (let x = 0; x < w; x++) {
-        let s = 0;
-        for (let y = 0; y < h; y++) s += ink[y * w + x];
-        colInk[x] = s;
-      }
-
-      const boxes = [];
-      let inGlyph = false;
-      let startX = 0;
-      for (let x = 0; x < w; x++) {
-        if (colInk[x] > 0 && !inGlyph) {
-          inGlyph = true;
-          startX = x;
-        } else if (colInk[x] === 0 && inGlyph) {
-          inGlyph = false;
-          const bw = x - startX;
-          if (bw >= 3) {
-            let minY = h, maxY = -1;
-            for (let y = 0; y < h; y++) {
-              for (let xx = startX; xx < x; xx++) {
-                if (ink[y * w + xx]) {
-                  if (y < minY) minY = y;
-                  if (y > maxY) maxY = y;
-                }
-              }
-            }
-            if (maxY >= minY) {
-              boxes.push({ x: startX, y: minY, w: bw, h: maxY - minY + 1 });
-            }
-          }
-        }
-      }
-      return { boxes, ink, w, h };
-    }
-
-    function normalizeGlyphPatch(ink, imgW, box, targetW = 12, targetH = 18) {
-      const vec = new Float32Array(targetW * targetH);
-      for (let ty = 0; ty < targetH; ty++) {
-        const sy = Math.min(box.y + box.h - 1, box.y + Math.floor((ty / targetH) * box.h));
-        for (let tx = 0; tx < targetW; tx++) {
-          const sx = Math.min(box.x + box.w - 1, box.x + Math.floor((tx / targetW) * box.w));
-          vec[ty * targetW + tx] = ink[sy * imgW + sx] ? 1 : 0;
-        }
-      }
-      return vec;
-    }
-
-    function learnGlyphTemplates(rawExpText, expDigits, boxes, ink, w) {
-      // Only learn when OCR and digit-length agree on a plausible 5-7 digit EXP string
-      const clean = String(rawExpText || "").replace(/[^0-9,]/g, "");
-      if (!/^\d{1,3},\d{3}$/.test(clean) && !/^\d{5,7}$/.test(expDigits || "")) return;
-      const chars = clean.replace(/,/g, "").split("");
-      const digitBoxes = boxes.filter((b) => !(b.w <= 6 && b.h <= 7)); // skip tiny comma/dot specks
-      if (chars.length !== digitBoxes.length) return;
-      for (let i = 0; i < chars.length; i++) {
-        const ch = chars[i];
-        const vec = normalizeGlyphPatch(ink, w, digitBoxes[i]);
-        const bucket = xpGlyphBank[ch] || (xpGlyphBank[ch] = []);
-        if (bucket.length < 6) { bucket.push(vec); persistGlyphBank(); }
-      }
-    }
-
-    function matchGlyphTemplates(boxes, ink, w) {
-      const keys = Object.keys(xpGlyphBank);
-      if (keys.length < 4 || boxes.length < 5) return null;
-      let out = "";
-      let matched = 0;
-      for (const b of boxes) {
-        if (b.w <= 5 && b.h <= 6) {
-          // likely comma/dot separator
-          continue;
-        }
-        const vec = normalizeGlyphPatch(ink, w, b);
-        let bestCh = "?";
-        let bestDist = Infinity;
-        for (const ch of keys) {
-          for (const tmpl of xpGlyphBank[ch]) {
-            let dist = 0;
-            for (let i = 0; i < vec.length; i++) {
-              const diff = vec[i] - tmpl[i];
-              dist += diff * diff;
-            }
-            if (dist < bestDist) {
-              bestDist = dist;
-              bestCh = ch;
-            }
-          }
-        }
-        if (bestDist < 58) {
-          out += bestCh;
-          matched++;
-        } else {
-          return null;
-        }
-      }
-      if (matched < 5 || out.length > 7) return null;
-      const val = parseInt(out, 10);
-      return Number.isFinite(val) ? val : null;
-    }
-
-    function consensusExp(candidateExp, candidatePct, lastExp) {
-      if (candidateExp == null) return { exp: null, pct: candidatePct, reason: "null" };
-      xpConsensusWindow.push({ exp: candidateExp, pct: candidatePct, t: Date.now() });
-      if (xpConsensusWindow.length > 3) xpConsensusWindow.shift();
-
-      // If we already have a baseline, prefer a 2-of-3 match within 2,500 EXP
-      if (lastExp != null && xpConsensusWindow.length >= 2) {
-        const close = xpConsensusWindow.filter((item) => Math.abs(item.exp - candidateExp) <= 2500);
-        if (close.length >= 2) {
-          const sorted = close.map((c) => c.exp).sort((a, b) => a - b);
-          return { exp: sorted[Math.floor(sorted.length / 2)], pct: candidatePct, reason: "consensus-2of3" };
-        }
-      }
-      return { exp: candidateExp, pct: candidatePct, reason: "single" };
-    }
-
-
-    // --- Plug-and-Play Multi-Pass + Yellow-Bar Delta Engine ---
-    let xpPrevYellowEnergy = null;
-    let xpProvisionalBaseline = null; // { exp, pct, count }
-
     function measureYellowBarEnergy(W, H, barY, barH) {
       const x0 = Math.max(0, Math.round(W * 0.47));
       const x1 = Math.min(W, Math.round(W * 0.65));
       const y0 = Math.max(0, Math.round(barY + barH * 0.62));
       const y1 = Math.min(H, Math.round(barY + barH * 0.99));
-      const w = Math.max(1, x1 - x0);
-      const h = Math.max(1, y1 - y0);
+      const w = Math.max(1, x1 - x0), h = Math.max(1, y1 - y0);
       const d = xpFrameCtx.getImageData(x0, y0, w, h).data;
-      let yellowPx = 0;
-      let sumX = 0;
+      let yellowPx = 0, sumX = 0;
       for (let y = 0; y < h; y++) {
         for (let x = 0; x < w; x++) {
           const i = (y * w + x) * 4;
@@ -2571,115 +1840,8 @@
       return { yellowPx, centroidX: yellowPx ? sumX / yellowPx : 0 };
     }
 
-    function extractExpCandidatesFromText(rawExp, rawPct) {
-      const candidates = [];
-      const cleaned = String(rawExp || "").trim();
-
-      // 1) Leading comma/dot-grouped integer before any fused percentage tail
-      const leadGroup = cleaned.match(/(\d{1,3}(?:[,\s]\d{3})?)/);
-      if (leadGroup) {
-        const v = parseInt(leadGroup[1].replace(/[^\d]/g, ""), 10);
-        if (Number.isFinite(v) && v > 0) candidates.push(v);
-      }
-
-      // 2) First 5-7 digit run (handles missing/shifted comma)
-      const runs = cleaned.match(/\d{5,7}/g) || [];
-      for (const r of runs) {
-        const v = parseInt(r, 10);
-        if (Number.isFinite(v) && v > 0 && !candidates.includes(v)) candidates.push(v);
-      }
-
-      // Extract percentage from PCT_G and from EXP_W tail so we can cross-check them
-      let pctFromG = null;
-      const rawPctClean = String(rawPct || "").replace(/[\[\]]/g, " ").trim();
-      const pctGMatch = rawPctClean.match(/(\d{1,3}(?:[.,]\d{1,2})?)\s*%?/);
-      if (pctGMatch) {
-        let token = pctGMatch[1].replace(",", ".");
-        // If OCR dropped the decimal point on a 4-digit pct (e.g. "2682" -> "26.82")
-        if (!token.includes(".") && /^\d{3,4}$/.test(token)) {
-          token = `${token.slice(0, token.length - 2)}.${token.slice(-2)}`;
-        }
-        const p = parseFloat(token);
-        // Ignore single-digit bracket artifacts like "1" unless accompanied by '%' or decimal
-        const hasExplicitPctOrDot = token.includes(".") || /%/.test(rawPctClean);
-        if (Number.isFinite(p) && p >= 0 && p <= 100 && hasExplicitPctOrDot) {
-          pctFromG = p;
-        }
-      }
-
-      let pctFromTail = null;
-      const pctBracket = cleaned.match(/\[?(\d{1,2}(?:[.,]\d{1,2}))\s*%?\]?$/);
-      if (pctBracket) {
-        const p = parseFloat(pctBracket[1].replace(",", "."));
-        if (Number.isFinite(p) && p >= 0 && p <= 100) pctFromTail = p;
-      }
-      if (pctFromTail == null && leadGroup) {
-        const tail = cleaned.slice(leadGroup.index + leadGroup[0].length).replace(/[^\d]/g, "");
-        if (tail.length >= 4) {
-          const p = parseFloat(`${tail.slice(0, 2)}.${tail.slice(-2)}`);
-          if (Number.isFinite(p) && p >= 0 && p <= 100) pctFromTail = p;
-        }
-      }
-
-      const pct = pctFromTail != null ? pctFromTail : pctFromG;
-      return { candidates, pct, pctFromG, pctFromTail };
-    }
-
-    function pickBestExpWithConsensus(candidates, pct, lastExp, barMoved) {
-      if (!candidates.length) return { exp: null, mode: "none" };
-
-      // If we have a locked baseline, prefer the candidate closest to lastExp within a sane step
-      if (lastExp != null) {
-        // Check 2-of-3 consensus window first
-        const closeWindow = xpConsensusWindow
-          .filter((item) => Math.abs(item.exp - lastExp) <= 500_000)
-          .map((item) => item.exp);
-
-        let best = null;
-        for (const c of candidates) {
-          const diff = c - lastExp;
-          // Reject obvious 10x/0.1x scale-shift unless pct moved dramatically or bar wrapped
-          const ratio = c / Math.max(1, lastExp);
-          const scaleShift = ratio > 4.5 || ratio < 0.22;
-          if (scaleShift) continue;
-
-          // Score: prefer positive small deltas when bar moved, or 0 when bar is flat
-          let score = -Math.abs(diff);
-          if (barMoved && diff > 0 && diff < 250_000) score += 100_000;
-          if (!barMoved && diff === 0) score += 100_000;
-          if (!best || score > best.score) best = { exp: c, score };
-        }
-        if (best) {
-          xpConsensusWindow.push({ exp: best.exp, pct, t: Date.now() });
-          if (xpConsensusWindow.length > 3) xpConsensusWindow.shift();
-          return { exp: best.exp, mode: "anchored" };
-        }
-        return { exp: null, mode: "scale-rejected" };
-      }
-
-      // Provisional baseline: require 2-tick magnitude agreement before locking lastExp
-      const primary = candidates[0];
-      if (!xpProvisionalBaseline) {
-        xpProvisionalBaseline = { exp: primary, pct, count: 1 };
-        return { exp: null, mode: "provisional-1" };
-      }
-      const ratio = primary / Math.max(1, xpProvisionalBaseline.exp);
-      if (ratio >= 0.85 && ratio <= 1.25) {
-        const locked = Math.min(primary, xpProvisionalBaseline.exp);
-        xpProvisionalBaseline = null;
-        xpConsensusWindow = [{ exp: locked, pct, t: Date.now() }];
-        return { exp: locked, mode: "provisional-locked" };
-      }
-      // If the new candidate is smaller (e.g. first tick was fused with pct), adopt it as new provisional
-      xpProvisionalBaseline = { exp: primary, pct, count: 1 };
-      return { exp: null, mode: "provisional-reset" };
-    }
-
-
-    // --- Vision-Grade EXP Reader (Proxy VLM when configured + Raw NCC Anchor Fallback) ---
     function extractRawExpStripDataUrl(expX, expY, expW, expH) {
-      const padX = 10;
-      const padY = 4;
+      const padX = 10, padY = 4;
       const sx = Math.max(0, Math.round(expX - padX));
       const sy = Math.max(0, Math.round(expY - padY));
       const sw = Math.min(xpFrameCanvas.width - sx, Math.max(20, Math.round(expW + padX * 2)));
@@ -2690,49 +1852,109 @@
       const ctx = strip.getContext("2d");
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(xpFrameCanvas, sx, sy, sw, sh, 0, 0, strip.width, strip.height);
-      return strip.toDataURL("image/png");
+      return { dataUrl: strip.toDataURL("image/png"), strip };
     }
 
-    async function readExpViaVisionProxy(endpoint, expX, expY, expW, expH) {
-      const dataUrl = extractRawExpStripDataUrl(expX, expY, expW, expH);
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          image: dataUrl,
-          hint: "MapleStory Classic HUD EXP bar. Return JSON: {exp: number|null, pct: number|null, level: number|null}",
-        }),
-      });
-      if (!res.ok) throw new Error(`Vision HTTP ${res.status}`);
-      const payload = await res.json();
-      const exp = Number.isFinite(Number(payload?.exp)) ? Math.round(Number(payload.exp)) : null;
-      const pct = Number.isFinite(Number(payload?.pct)) ? Number(payload.pct) : null;
-      const level = Number.isFinite(Number(payload?.level)) ? Math.round(Number(payload.level)) : null;
-      return { exp, pct, level };
+    function fastCanvasHash(canvas) {
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      const d = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      let h = 2166136261 >>> 0;
+      for (let i = 0; i < d.length; i += 16) {
+        h ^= d[i];
+        h = Math.imul(h, 16777619) >>> 0;
+        h ^= d[i + 1];
+        h = Math.imul(h, 16777619) >>> 0;
+      }
+      return h.toString(16);
     }
 
-    function detectBracketSplitX(expX, expY, expW, expH) {
-      const x = Math.max(0, Math.round(expX));
-      const y = Math.max(0, Math.round(expY));
-      const w = Math.max(20, Math.round(expW));
-      const h = Math.max(8, Math.round(expH));
-      const img = xpFrameCtx.getImageData(x, y, w, h).data;
-      // Find the sharpest vertical transition into green '[' bracket after 50% width
-      let bestX = Math.round(w * 0.64);
-      let bestScore = -1;
-      for (let cx = Math.round(w * 0.50); cx < w - 6; cx++) {
-        let greenScore = 0;
-        for (let ry = 0; ry < h; ry++) {
-          const i = (ry * w + cx) * 4;
-          const r = img[i], g = img[i + 1], b = img[i + 2];
-          if (g > r + 14 && g > b + 14 && g > 95) greenScore++;
-        }
-        if (greenScore > bestScore) {
-          bestScore = greenScore;
-          bestX = cx;
+    function applyVisionPayload(payload, now, afkMs, fromCache = false) {
+      const rawLvNum = Number(payload?.level);
+      const vLv = Number.isFinite(rawLvNum) && rawLvNum > 0 && rawLvNum <= 250 ? Math.round(rawLvNum) : null;
+      const rawIgnStr = typeof payload?.ign === "string" ? payload.ign.replace(/[^A-Za-z0-9]/g, "").slice(0, 16) : "";
+      const vIgn = rawIgnStr || null;
+      const rawExpNum = Number(payload?.exp);
+      const vExp = Number.isFinite(rawExpNum) && rawExpNum > 0 ? Math.round(rawExpNum) : null;
+      const rawPctNum = Number(payload?.pct);
+      const vPct = Number.isFinite(rawPctNum) && rawPctNum >= 0 && rawPctNum <= 100 ? rawPctNum : null;
+
+      xpSession.lastVisionAt = now;
+      ensureXpPaceTicker();
+      if (!fromCache) {
+        xpLog(`[${BUILD_VERSION}] VISION -> LV=${vLv ?? "null"} | IGN=${vIgn ?? "null"} | EXP=${vExp ?? "null"} | PCT=${vPct ?? "null"}`);
+      }
+
+      if (vIgn && xpSession.ign && vIgn.toLowerCase() !== xpSession.ign.toLowerCase()) {
+        resetXpSession(`Character switch (${xpSession.ign} -> ${vIgn}). Reset session.`);
+      }
+      if (vIgn) xpSession.ign = vIgn;
+
+      if (vLv != null) {
+        if (xpSession.level && vLv !== xpSession.level) {
+          xpSession._pendingLv = xpSession._pendingLvCandidate === vLv ? (xpSession._pendingLv || 0) + 1 : 1;
+          xpSession._pendingLvCandidate = vLv;
+          if (xpSession._pendingLv >= 2) {
+            xpLog(`[${BUILD_VERSION}] Level up confirmed (LV. ${xpSession.level} -> LV. ${vLv}).`);
+            xpSession.level = vLv;
+            xpSession._pendingLv = 0;
+            xpSession._pendingLvCandidate = null;
+            xpSession.lastExp = vExp;
+            xpSession.lastPct = vPct;
+            xpSession.samples = [];
+            renderXpMetrics();
+            return;
+          }
+        } else {
+          xpSession._pendingLv = 0;
+          xpSession._pendingLvCandidate = null;
+          xpSession.level = vLv;
         }
       }
-      return bestScore >= 3 ? Math.max(16, bestX - 2) : Math.round(w * 0.64);
+
+      if (vPct != null) {
+        if (xpSession.startPct == null) xpSession.startPct = vPct;
+        xpSession.lastPct = vPct;
+      }
+
+      if (vExp != null) {
+        if (xpSession.lastExp == null) {
+          xpSession.lastExp = vExp;
+          xpSession.lastTickAt = now;
+          xpSession.lastChangeAt = now;
+          setXpStatus("Tracking", "live");
+          xpLog(`Baseline EXP: ${vExp.toLocaleString()}`);
+        } else {
+          const delta = vExp - xpSession.lastExp;
+          const dtSec = xpSession.lastTickAt ? (now - xpSession.lastTickAt) / 1000 : 0;
+          xpSession.lastTickAt = now;
+          const pctMoved = vPct != null && xpSession.lastPct != null ? (vPct - xpSession.lastPct) : null;
+          const hugePctMismatch = pctMoved !== null && pctMoved < -0.5;
+          const tenXGlitch = xpSession.lastExp > 0 && vExp >= xpSession.lastExp * 8 && (pctMoved === null || Math.abs(pctMoved) < 0.05);
+          const saneDelta = delta > 0 && delta < 1_000_000 && !hugePctMismatch && !tenXGlitch;
+
+          if (saneDelta) {
+            xpSession.lastExp = vExp;
+            xpSession.lastChangeAt = now;
+            xpSession._outlierStreak = 0;
+            xpSession.samples.push({ t: now, delta });
+            xpSession.activeSec += dtSec > 0 && dtSec < 120 ? dtSec : 15;
+            setXpStatus("Tracking", "live");
+          } else if (delta === 0) {
+            if (xpSession.lastChangeAt && (now - xpSession.lastChangeAt) > afkMs) setXpStatus("AFK Paused", "paused");
+            else if (dtSec > 0 && dtSec < 120) xpSession.activeSec += dtSec;
+            setXpStatus("Tracking", "live");
+          } else if (Math.abs(delta) > 50_000 && (xpSession._outlierStreak = (xpSession._outlierStreak || 0) + 1) >= 3) {
+            xpLog(`Re-baselined EXP (${xpSession.lastExp.toLocaleString()} -> ${vExp.toLocaleString()})`);
+            xpSession.lastExp = vExp;
+            xpSession.lastChangeAt = now;
+            xpSession.samples = [];
+            xpSession._outlierStreak = 0;
+          } else if (!fromCache) {
+            xpLog(`Ignored Vision outlier (${xpSession.lastExp} -> ${vExp})`);
+          }
+        }
+      }
+      renderXpMetrics();
     }
 
     async function scanXpFrame(forceStart = false) {
@@ -2748,7 +1970,7 @@
           xpBadStreak++;
           if (!xpHudVerified) {
             setXpStatus("Wrong Window", "paused");
-            xpLog(`[${BUILD_VERSION}] Blocked: shared window does not match MapleStory Classic HUD (enable Force Track to bypass).`);
+            xpLog(`[${BUILD_VERSION}] Blocked: shared window does not match MapleStory Classic HUD.`);
           } else if (xpBadStreak >= 2) {
             xpPaused = true;
             document.getElementById("xpPauseBtn").textContent = "Resume";
@@ -2763,53 +1985,59 @@
         }
         xpBadStreak = 0;
 
-        const W = xpVideo.videoWidth;
-        const H = xpVideo.videoHeight;
+        const W = xpVideo.videoWidth, H = xpVideo.videoHeight;
         const barH = Math.max(24, Math.round(H * 0.056));
         const barY = Math.max(0, H - barH - Math.round(H * 0.004) + nudge);
+        const now = Date.now();
+        const afkMs = Number(document.getElementById("xpAfkSec")?.value || 180) * 1000;
 
         const yellowNow = measureYellowBarEnergy(W, H, barY, barH);
         const barMoved = xpPrevYellowEnergy == null
           ? true
-          : (Math.abs(yellowNow.yellowPx - xpPrevYellowEnergy.yellowPx) >= 6 ||
-             Math.abs(yellowNow.centroidX - xpPrevYellowEnergy.centroidX) >= 1.2);
+          : (Math.abs(yellowNow.yellowPx - xpPrevYellowEnergy.yellowPx) >= 3 || Math.abs(yellowNow.centroidX - xpPrevYellowEnergy.centroidX) >= 0.6);
         xpPrevYellowEnergy = yellowNow;
 
-        const hudSig = `${yellowNow.yellowPx}:${Math.round(yellowNow.centroidX * 10)}`;
-        const shouldCallVision = forceStart || xpSession.lastExp == null || barMoved || xpSession._lastVisionSig !== hudSig;
-
-        const now = Date.now();
-        const afkMs = Number(document.getElementById("xpAfkSec")?.value || 180) * 1000;
-
-        if (!shouldCallVision) {
-          if (xpHudVerified && xpSession.lastExp != null) {
-            const dtSec = xpSession.lastTickAt ? (now - xpSession.lastTickAt) / 1000 : 0;
-            xpSession.lastTickAt = now;
-            if (xpSession.lastChangeAt && (now - xpSession.lastChangeAt) > afkMs) {
-              setXpStatus("AFK Paused", "paused");
-            } else if (dtSec > 0 && dtSec < 120) {
-              xpSession.activeSec += dtSec;
-            }
-            renderXpMetrics();
-          }
-          return;
-        }
-
-        const visionEndpoint = "https://l59q0v9z4k.apps.bot-hosting.cloud/ocr-exp";
         const hudCropX = Math.max(0, Math.round(W * 0.282));
         const hudCropW = Math.min(W - hudCropX, Math.round(W * 0.34));
         const hudCropY = Math.max(0, Math.round(barY + barH * 0.18));
         const hudCropH = Math.max(24, Math.round(barH * 0.80));
-        const hudDataUrl = extractRawExpStripDataUrl(hudCropX, hudCropY, hudCropW, hudCropH);
+        const { dataUrl: hudDataUrl, strip } = extractRawExpStripDataUrl(hudCropX, hudCropY, hudCropW, hudCropH);
+        const cropHash = fastCanvasHash(strip);
 
-        const abortCtrl = new AbortController();
-        const abortId = setTimeout(() => abortCtrl.abort(), 12000);
+        // Reuse cached Vision payload if unchanged within 12s
+        if (!forceStart && cropHash === xpLastCropHash && xpCachedVisionPayload && (now - xpCachedVisionAt) < 12000) {
+          applyVisionPayload(xpCachedVisionPayload, now, afkMs, true);
+          return;
+        }
+
+        // Skip duplicate unchanged frames unless forced
+        if (!forceStart && xpSession.lastExp != null && !barMoved && cropHash === xpLastCropHash) {
+          if (xpSession.lastTickAt) {
+            const dtSec = (now - xpSession.lastTickAt) / 1000;
+            xpSession.lastTickAt = now;
+            if (xpSession.lastChangeAt && (now - xpSession.lastChangeAt) > afkMs) setXpStatus("AFK Paused", "paused");
+            else if (dtSec > 0 && dtSec < 120) xpSession.activeSec += dtSec;
+          }
+          renderXpMetrics();
+          return;
+        }
+
+        // Per-client cooldown shield so multi-user traffic doesn't blow quota
+        if (!forceStart && now < xpVisionCooldownUntil) {
+          renderXpMetrics();
+          return;
+        }
+
+        setXpStatus(xpHudVerified ? "Checking..." : "Verifying HUD...", "live");
+        xpAbortController = new AbortController();
+        const abortId = setTimeout(() => xpAbortController?.abort(), 10000);
+
         let vRes;
         try {
-          vRes = await fetch(visionEndpoint, {
+          vRes = await fetch(VISION_ENDPOINT, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            signal: abortCtrl.signal,
+            signal: xpAbortController.signal,
             body: JSON.stringify({
               image: hudDataUrl,
               hint: "MapleStory Classic HUD. Return JSON: {level: number|null, ign: string|null, exp: number|null, pct: number|null}. Never return 0 for level; use null if unreadable.",
@@ -2817,28 +2045,28 @@
           });
         } finally {
           clearTimeout(abortId);
+          xpAbortController = null;
+        }
+
+        if (vRes.status === 429) {
+          xpVisionCooldownUntil = Date.now() + 45000;
+          setXpStatus("Rate Limited", "paused");
+          xpLog("Vision 429 rate-limited — backing off OCR for 45s (local pace timer still running).");
+          return;
         }
         if (!vRes.ok) throw new Error(`Vision HTTP ${vRes.status}`);
+
         const payload = await vRes.json();
-        xpSession._lastVisionSig = hudSig;
-        xpSession.lastVisionAt = Date.now();
-        ensureXpPaceTicker();
-
-        const rawLvNum = Number(payload?.level);
-        const vLv = Number.isFinite(rawLvNum) && rawLvNum > 0 && rawLvNum <= 250 ? Math.round(rawLvNum) : null;
-        const rawIgnStr = typeof payload?.ign === "string" ? payload.ign.replace(/[^A-Za-z0-9]/g, "").slice(0, 16) : "";
-        const vIgn = rawIgnStr || null;
-        const rawExpNum = Number(payload?.exp);
-        const vExp = Number.isFinite(rawExpNum) && rawExpNum > 0 ? Math.round(rawExpNum) : null;
-        const rawPctNum = Number(payload?.pct);
-        const vPct = Number.isFinite(rawPctNum) && rawPctNum >= 0 && rawPctNum <= 100 ? rawPctNum : null;
-
-        xpLog(`[${BUILD_VERSION}] VISION -> LV=${vLv ?? "null"} | IGN=${vIgn ?? "null"} | EXP=${vExp ?? "null"} | PCT=${vPct ?? "null"}`);
+        xpLastCropHash = cropHash;
+        xpCachedVisionPayload = payload;
+        xpCachedVisionAt = Date.now();
+        xpVisionCooldownUntil = Date.now() + 8000;
 
         if (!xpHudVerified) {
-          if (vLv == null && vExp == null && vPct == null && !forceTrack) {
+          const hasAny = payload?.level != null || payload?.exp != null || payload?.pct != null;
+          if (!hasAny && !forceTrack) {
             setXpStatus("HUD Not Found", "paused");
-            xpLog(`[${BUILD_VERSION}] Could not read HUD from Vision. Adjust HUD Bottom Nudge and click Scan Now.`);
+            xpLog(`[${BUILD_VERSION}] Could not read HUD. Adjust HUD Bottom Nudge and click Scan Now.`);
             return;
           }
           xpHudVerified = true;
@@ -2846,94 +2074,17 @@
           document.getElementById("xpPauseBtn").disabled = false;
           document.getElementById("xpPauseBtn").textContent = "Pause";
           restartXpLoop();
-          xpLog(`[${BUILD_VERSION}] MapleStory Classic HUD verified (${W}x${H}) — Vision EXP tracking started.`);
+          xpLog(`[${BUILD_VERSION}] MapleStory Classic HUD verified (${W}x${H}).`);
         }
 
-        if (vIgn && xpSession.ign && vIgn.toLowerCase() !== xpSession.ign.toLowerCase()) {
-          resetXpSession(`Character switch (${xpSession.ign} -> ${vIgn}). Reset session.`);
-        }
-        if (vIgn) xpSession.ign = vIgn;
-
-        if (vLv != null) {
-          if (xpSession.level && vLv !== xpSession.level) {
-            xpSession._pendingLv = (xpSession._pendingLvCandidate === vLv) ? (xpSession._pendingLv || 0) + 1 : 1;
-            xpSession._pendingLvCandidate = vLv;
-            if (xpSession._pendingLv < 2) {
-              xpLog(`[${BUILD_VERSION}] Ignored single-frame LV jump (${xpSession.level} -> ${vLv}); waiting for confirmation.`);
-            } else {
-              xpLog(`[${BUILD_VERSION}] Level up confirmed (LV. ${xpSession.level} -> LV. ${vLv}). Baseline reset.`);
-              xpSession.level = vLv;
-              xpSession._pendingLv = 0;
-              xpSession._pendingLvCandidate = null;
-              xpSession.lastExp = vExp;
-              xpSession.lastPct = vPct;
-              xpSession.samples = [];
-              renderXpMetrics();
-              return;
-            }
-          } else {
-            xpSession._pendingLv = 0;
-            xpSession._pendingLvCandidate = null;
-            xpSession.level = vLv;
-          }
-        }
-
-        if (vPct != null) {
-          if (xpSession.startPct == null) xpSession.startPct = vPct;
-          xpSession.lastPct = vPct;
-        }
-
-        if (vExp != null) {
-          if (xpSession.lastExp == null) {
-            xpSession.lastExp = vExp;
-            xpSession.lastTickAt = now;
-            xpSession.lastChangeAt = now;
-            setXpStatus("Tracking", "live");
-            xpLog(`Baseline EXP: ${vExp.toLocaleString()}`);
-          } else {
-            const delta = vExp - xpSession.lastExp;
-            const dtSec = xpSession.lastTickAt ? (now - xpSession.lastTickAt) / 1000 : 0;
-            xpSession.lastTickAt = now;
-            const pctMoved = (vPct != null && xpSession.lastPct != null) ? (vPct - xpSession.lastPct) : null;
-            const hugePctMismatch = pctMoved !== null && pctMoved < -0.5;
-            const tenXGlitch = xpSession.lastExp > 0 && vExp >= xpSession.lastExp * 8 && (pctMoved === null || Math.abs(pctMoved) < 0.05);
-            const saneDelta = delta > 0 && delta < 1_000_000 && !hugePctMismatch && !tenXGlitch;
-            if (saneDelta) {
-              xpSession.lastExp = vExp;
-              xpSession.lastChangeAt = now;
-              xpSession._flatVisionStreak = 0;
-              if (xpSession._backedOff) {
-                xpSession._backedOff = false;
-                restartXpLoop();
-              }
-              xpSession.samples.push({ t: now, delta });
-              xpSession.activeSec += (dtSec > 0 && dtSec < 120) ? dtSec : 15;
-              setXpStatus("Tracking", "live");
-            } else if (delta === 0) {
-              xpSession._flatVisionStreak = (xpSession._flatVisionStreak || 0) + 1;
-              if (xpSession._flatVisionStreak >= 3 && !xpSession._backedOff && xpTimer) {
-                xpSession._backedOff = true;
-                clearInterval(xpTimer);
-                xpTimer = setInterval(() => scanXpFrame(false), 45000);
-              }
-              if (xpSession.lastChangeAt && (now - xpSession.lastChangeAt) > afkMs) {
-                setXpStatus("AFK Paused", "paused");
-              } else if (dtSec > 0 && dtSec < 120) {
-                xpSession.activeSec += dtSec;
-              }
-            } else if (Math.abs(delta) > 50_000 && (xpSession._outlierStreak = (xpSession._outlierStreak || 0) + 1) >= 3) {
-              xpLog(`Re-baselined EXP after 3 consistent Vision reads (${xpSession.lastExp.toLocaleString()} -> ${vExp.toLocaleString()})`);
-              xpSession.lastExp = vExp;
-              xpSession.lastChangeAt = now;
-              xpSession.samples = [];
-              xpSession._outlierStreak = 0;
-            } else {
-              xpLog(`Ignored Vision outlier (${xpSession.lastExp} -> ${vExp})`);
-            }
-          }
-        }
-        renderXpMetrics();
+        applyVisionPayload(payload, Date.now(), afkMs, false);
       } catch (err) {
+        if (err?.name === "AbortError") {
+          xpVisionCooldownUntil = Date.now() + 8000;
+          xpLog("Vision request timed out; keeping last verified numbers.");
+          return;
+        }
+        xpVisionCooldownUntil = Date.now() + 12000;
         xpLog(`Vision error: ${err.message || err}`);
       } finally {
         xpBusy = false;
@@ -2942,8 +2093,12 @@
 
     function restartXpLoop() {
       if (xpTimer) clearInterval(xpTimer);
-      const sec = Math.max(10, Number(document.getElementById("xpScanSec")?.value || 15));
-      xpTimer = setInterval(() => scanXpFrame(false), sec * 1000);
+      const sec = Math.max(10, Math.min(120, Number(document.getElementById("xpScanSec")?.value || 15)));
+      xpTimer = setInterval(() => {
+        if (document.hidden || xpPaused) return;
+        if (xpDebounceTimer) clearTimeout(xpDebounceTimer);
+        xpDebounceTimer = setTimeout(() => scanXpFrame(false), 1200);
+      }, sec * 1000);
     }
 
     document.getElementById("xpShareBtn")?.addEventListener("click", async () => {
@@ -2967,7 +2122,7 @@
           track?.stop();
           xpStream = null;
           setXpStatus("Window Required", "paused");
-          xpLog(`Rejected "${surface}" share — select the MapleStory Classic window in Chrome.`);
+          xpLog(`Rejected "${surface}" share — select the MapleStory Classic window.`);
           return;
         }
         xpVideo.srcObject = xpStream;
@@ -2985,10 +2140,7 @@
         }
         setTimeout(() => scanXpFrame(true), 300);
         track.addEventListener("ended", () => {
-          clearInterval(xpTimer);
-          stopXpPreviewLoop();
-          xpHudVerified = false;
-          xpStream = null;
+          stopXpCaptureIfLocked();
           document.getElementById("xpPauseBtn").disabled = true;
           document.getElementById("xpScanNowBtn").disabled = true;
           setXpStatus("Window Required");
@@ -3002,20 +2154,21 @@
     document.getElementById("xpPauseBtn")?.addEventListener("click", () => {
       if (!xpHudVerified) return;
       xpPaused = !xpPaused;
+      if (xpPaused && xpAbortController) {
+        try { xpAbortController.abort(); } catch (_) {}
+      }
       document.getElementById("xpPauseBtn").textContent = xpPaused ? "Resume" : "Pause";
       setXpStatus(xpPaused ? "Paused" : "Tracking", xpPaused ? "paused" : "live");
     });
 
     document.getElementById("xpResetBtn")?.addEventListener("click", () => resetXpSession("EXP session reset."));
-    document.getElementById("xpScanNowBtn")?.addEventListener("click", () => scanXpFrame(true));
+    document.getElementById("xpScanNowBtn")?.addEventListener("click", () => {
+      xpVisionCooldownUntil = 0;
+      scanXpFrame(true);
+    });
     document.getElementById("xpScanSec")?.addEventListener("change", () => { if (xpHudVerified) restartXpLoop(); });
 
-
-
     syncExpLockUi();
-
-
-
   </script>
 </body>
 </html>
