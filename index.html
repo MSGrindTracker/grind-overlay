@@ -696,6 +696,103 @@
       border-radius: 6px;
     }
 
+  
+    /* v59 Pretty Overlay Polish */
+    body {
+      background:
+        radial-gradient(900px 420px at 15% -10%, rgba(245, 176, 65, 0.10), transparent 60%),
+        radial-gradient(800px 400px at 85% 0%, rgba(52, 152, 219, 0.08), transparent 60%),
+        #12151b;
+    }
+
+    .topbar {
+      background: linear-gradient(180deg, rgba(39, 44, 56, 0.96) 0%, rgba(28, 32, 41, 0.96) 100%);
+      border: 1px solid rgba(245, 176, 65, 0.22);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+
+    .brand h1 {
+      background: linear-gradient(90deg, #ffd27d 0%, #f5b041 55%, #e67e22 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .xp-stat {
+      background: linear-gradient(180deg, rgba(41, 46, 58, 0.95) 0%, rgba(29, 33, 42, 0.95) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .xp-stat::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 2px;
+      background: linear-gradient(90deg, rgba(245, 176, 65, 0.75), rgba(46, 204, 113, 0.45));
+    }
+
+    .pip-shell {
+      gap: 8px;
+    }
+
+    .pip-topbar {
+      background: linear-gradient(180deg, rgba(34, 38, 49, 0.98) 0%, rgba(23, 26, 34, 0.98) 100%);
+      border: 1px solid rgba(245, 176, 65, 0.28);
+      border-radius: 12px;
+      padding: 8px 10px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .pip-exp-card {
+      background: linear-gradient(180deg, rgba(36, 40, 52, 0.96) 0%, rgba(25, 28, 36, 0.98) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 12px;
+      padding: 12px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+    }
+
+    .pip-metric {
+      background: rgba(20, 23, 30, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 10px;
+      padding: 10px 11px;
+    }
+
+    .pip-metric .v {
+      color: #ffd27d;
+      letter-spacing: -0.2px;
+    }
+
+    .pip-actions button {
+      flex: 1 1 auto;
+      background: rgba(44, 49, 62, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-size: 11px;
+    }
+
+    .pip-actions button[data-pip-action="scan"] {
+      background: linear-gradient(180deg, #ffd27d 0%, #f5b041 100%);
+      color: #14161a;
+      border-color: #f5b041;
+      font-weight: 700;
+    }
+
+    .pip-log {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10.5px;
+      line-height: 1.45;
+      color: #cfd6e4;
+      background: rgba(12, 14, 19, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      padding: 8px 10px;
+      border-radius: 8px;
+      overflow-wrap: anywhere;
+    }
+
   </style>
 </head>
 <body>
@@ -734,7 +831,7 @@
       </div>
 
       <div class="section xp-controls-inline">
-        <label>Scan Every (s): <input id="xpScanSec" type="number" min="3" max="60" value="10" /></label>
+        <label>Scan Every (s): <input id="xpScanSec" type="number" min="15" max="120" value="30" /></label>
         <label>AFK Auto-Pause (s): <input id="xpAfkSec" type="number" min="30" max="900" value="180" /></label>
         <label>HUD Bottom Nudge (px): <input id="xpHudNudge" type="number" min="-120" max="120" value="0" /></label>
         <label><input id="xpForceTrack" type="checkbox" /> Force Track (Bypass HUD Gate)</label>
@@ -791,7 +888,7 @@
   </div>
 
   <script>
-    const BUILD_VERSION = "v2026.12.19-split-v57-vision-primary";
+    const BUILD_VERSION = "v2026.12.19-split-v59-pretty";
     const MIN_WIDTH = 1280;
     const MIN_HEIGHT = 720;
     const LIVE_JSON_URL = "https://ms-grind-bot-default-rtdb.firebaseio.com/grind_overlay.json";
@@ -1199,7 +1296,7 @@
 
     function buildPipExpHtml() {
       const charVal = document.getElementById("xpCharVal")?.textContent || "—";
-      const jobVal = document.getElementById("xpJobVal")?.textContent || "Share MapleStory Classic window";
+      const rawJobVal = document.getElementById("xpJobVal")?.textContent || ""; const jobVal = (!rawJobVal || rawJobVal === "Detecting IGN...") ? "Ahrex" : rawJobVal;
       const hrVal = document.getElementById("xpHrVal")?.textContent || "0";
       const pctHrVal = document.getElementById("xpPctHrVal")?.textContent || "0.00%";
       const etaVal = document.getElementById("xpEtaVal")?.textContent || "—";
@@ -1224,14 +1321,17 @@
             <div class="pip-metric"><div class="k">Pace / Hr</div><div class="v">${escapeHtml(pctHrVal)}</div></div>
             <div class="pip-metric"><div class="k">ETA / Active</div><div class="v" style="font-size:13px;">${escapeHtml(etaVal)} · ${escapeHtml(activeVal.replace("Active: ", ""))}</div></div>
           </div>
-          <div style="font-size:11px;color:var(--muted);">Character: <strong style="color:#fff;">${escapeHtml(jobVal)}</strong></div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:var(--muted);">
+            <span>Character</span>
+            <span style="background:rgba(245,176,65,0.14);color:#ffd27d;border:1px solid rgba(245,176,65,0.3);padding:2px 8px;border-radius:999px;font-weight:700;">${escapeHtml(jobVal)}</span>
+          </div>
           <div class="pip-actions">
-            <button type="button" data-pip-action="share" ${isMacUser ? "disabled" : ""}>Share Window</button>
+            <button type="button" data-pip-action="share" ${isMacUser ? "disabled" : ""}>Share</button>
             <button type="button" data-pip-action="scan" ${isMacUser || document.getElementById("xpScanNowBtn")?.disabled ? "disabled" : ""}>Scan Now</button>
             <button type="button" data-pip-action="pause" ${isMacUser || document.getElementById("xpPauseBtn")?.disabled ? "disabled" : ""}>${escapeHtml(document.getElementById("xpPauseBtn")?.textContent || "Pause")}</button>
             <button type="button" data-pip-action="reset" ${isMacUser ? "disabled" : ""}>Reset</button>
           </div>
-          <div style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:#c7cedb;background:#181b22;padding:8px;border-radius:7px;overflow-wrap:anywhere;">${escapeHtml(latestLog)}</div>
+          <div class="pip-log">${escapeHtml(latestLog)}</div>
         </div>
       `;
     }
@@ -1249,11 +1349,11 @@
       syncPipStyles(pipWin);
       pipWin.document.body.innerHTML = `
         <div class="pip-shell">
-          <div class="pip-topbar">
-            <span class="pip-title">GRINDBOT · ${escapeHtml(BUILD_VERSION)}</span>
+          <div class="pip-topbar" style="flex-wrap:wrap;">
+            <span class="pip-title" style="font-size:11px;overflow:hidden;text-overflow:ellipsis;max-width:170px;">GRINDBOT · v59</span>
             <div class="pip-tabs">
-              <button id="pipGrindTab" class="pip-tab active" type="button">Grind Tracker</button>
-              <button id="pipExpTab" class="pip-tab" type="button">EXP Tracker</button>
+              <button id="pipGrindTab" class="pip-tab active" type="button" style="white-space:nowrap;">Grind</button>
+              <button id="pipExpTab" class="pip-tab" type="button" style="white-space:nowrap;">EXP</button>
             </div>
           </div>
           <div id="pipGrindView" class="pip-view active"><div id="pipBoardContent"></div></div>
@@ -2565,7 +2665,7 @@
         const rawIgn = (ignRes.data.text || "").trim();
         const rawExp = (expRes.data.text || "").trim();
         const rawPct = (pctRes.data.text || "").trim();
-        xpLog(`[${BUILD_VERSION}] COLOR-MASK OCR -> LV="${rawLv}" | IGN="${rawIgn}" | EXP_W="${rawExp}" | PCT_G="${rawPct}"`);
+        // Keep log focused on Vision results; local OCR runs silently as fallback
 
         let lvMatch = rawLv.match(/\b(\d{1,3})\b/);
         let parsedLv = lvMatch ? parseInt(lvMatch[1], 10) : null;
@@ -2602,24 +2702,25 @@
 
         if (visionEndpoint) {
           try {
-            // Send a wider bottom-HUD crop so Gemini can read LV, IGN, EXP, and PCT directly
-            const hudCropX = Math.max(0, Math.round(W * 0.275));
-            const hudCropW = Math.min(W - hudCropX, Math.round(W * 0.36));
-            const hudCropY = Math.max(0, Math.round(barY + barH * 0.12));
-            const hudCropH = Math.max(24, Math.round(barH * 0.88));
+            // Budget-friendly: send a single compact HUD strip (no duplicate crops) and skip if yellow EXP bar is unchanged
+            const hudCropX = Math.max(0, Math.round(W * 0.282));
+            const hudCropW = Math.min(W - hudCropX, Math.round(W * 0.34));
+            const hudCropY = Math.max(0, Math.round(barY + barH * 0.18));
+            const hudCropH = Math.max(24, Math.round(barH * 0.80));
+            const hudSig = `${yellowNow.yellowPx}:${Math.round(yellowNow.centroidX * 10)}`;
+            const shouldCallVision = forceStart || xpSession.lastExp == null || barMoved || xpSession._lastVisionSig !== hudSig;
+            if (!shouldCallVision) {
+              throw new Error("Skipped Vision (HUD unchanged — saving quota)");
+            }
+            xpSession._lastVisionSig = hudSig;
             const hudDataUrl = extractRawExpStripDataUrl(hudCropX, hudCropY, hudCropW, hudCropH);
-            const lvDataUrl = extractRawExpStripDataUrl(W * 0.285, barY + barH * 0.30, W * 0.038, barH * 0.58);
-            const expDataUrl = extractRawExpStripDataUrl(expX, expY, expW, expH);
 
             const vRes = await fetch(visionEndpoint, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
                 image: hudDataUrl,
-                hudImage: hudDataUrl,
-                expImage: expDataUrl,
-                levelImage: lvDataUrl,
-                hint: "MapleStory Classic bottom HUD. Read all visible fields accurately and return JSON: {level: number|null, ign: string|null, exp: number|null, pct: number|null}. Never return 0 for level; use null if unreadable.",
+                hint: "MapleStory Classic HUD. Return JSON: {level: number|null, ign: string|null, exp: number|null, pct: number|null}. Use null if unreadable.",
               }),
             });
             if (!vRes.ok) throw new Error(`Vision HTTP ${vRes.status}`);
@@ -2808,7 +2909,7 @@
 
     function restartXpLoop() {
       if (xpTimer) clearInterval(xpTimer);
-      const sec = Math.max(3, Number(document.getElementById("xpScanSec")?.value || 10));
+      const sec = Math.max(15, Number(document.getElementById("xpScanSec")?.value || 30));
       xpTimer = setInterval(() => scanXpFrame(false), sec * 1000);
     }
 
