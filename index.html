@@ -898,7 +898,7 @@
       </div>
 
       <div class="section xp-controls-inline">
-        <label>Scan Every (s): <input id="xpScanSec" type="number" min="15" max="120" value="30" /></label>
+        <label>Scan Every (s): <input id="xpScanSec" type="number" min="10" max="120" value="15" /></label>
         <label>AFK Auto-Pause (s): <input id="xpAfkSec" type="number" min="30" max="900" value="180" /></label>
         <label>HUD Bottom Nudge (px): <input id="xpHudNudge" type="number" min="-120" max="120" value="0" /></label>
         <label><input id="xpForceTrack" type="checkbox" /> Force Track (Bypass HUD Gate)</label>
@@ -956,7 +956,7 @@
   </div>
 
   <script>
-    const BUILD_VERSION = "v2026.12.19-split-v61-vision-only";
+    const BUILD_VERSION = "v2026.12.19-split-v62-adaptive-pace";
     const MIN_WIDTH = 1280;
     const MIN_HEIGHT = 720;
     const LIVE_JSON_URL = "https://ms-grind-bot-default-rtdb.firebaseio.com/grind_overlay.json";
@@ -1365,7 +1365,7 @@
 
     // --- Case-Sensitive EXP Tracker Password Gate ---
     const EXP_ACCESS_KEY = "EchoEXP";
-    const EXP_UNLOCK_STORAGE_KEY = "grindbot_exp_unlocked_v61";
+    const EXP_UNLOCK_STORAGE_KEY = "grindbot_exp_unlocked_v62";
     let xpUnlocked = false;
 
     function isExpUnlocked() {
@@ -1512,7 +1512,7 @@
       pipWin.document.body.innerHTML = `
         <div class="pip-shell">
           <div class="pip-topbar" style="flex-wrap:wrap;">
-            <span class="pip-title" style="font-size:11px;overflow:hidden;text-overflow:ellipsis;max-width:170px;">GRINDBOT · v61</span>
+            <span class="pip-title" style="font-size:11px;overflow:hidden;text-overflow:ellipsis;max-width:170px;">GRINDBOT · v62</span>
             <div class="pip-tabs">
               <button id="pipGrindTab" class="pip-tab active" type="button" style="white-space:nowrap;">Grind</button>
               <button id="pipExpTab" class="pip-tab" type="button" style="white-space:nowrap;">EXP</button>
@@ -1936,6 +1936,24 @@
       xpLog(reason);
     }
 
+    let xpPaceTicker = null;
+    function ensureXpPaceTicker() {
+      if (xpPaceTicker) return;
+      xpPaceTicker = setInterval(() => {
+        if (!xpHudVerified || xpPaused || !isExpUnlocked()) return;
+        const now = Date.now();
+        const afkMs = Number(document.getElementById("xpAfkSec")?.value || 180) * 1000;
+        if (xpSession.lastTickAt && (!xpSession.lastChangeAt || (now - xpSession.lastChangeAt) <= afkMs)) {
+          const dt = Math.min(2, (now - xpSession.lastTickAt) / 1000);
+          if (dt > 0) {
+            xpSession.activeSec += dt;
+            xpSession.lastTickAt = now;
+            renderXpMetrics();
+          }
+        }
+      }, 1000);
+    }
+
     function renderXpMetrics() {
       const now = Date.now();
       xpSession.samples = xpSession.samples.filter((s) => now - s.t <= 10 * 60 * 1000);
@@ -1943,11 +1961,12 @@
       const windowSec = Math.max(1, Math.min(xpSession.activeSec, 10 * 60));
       const xpPerHr = (xpSession.activeSec >= 10 && rollingExp > 0) ? Math.round((rollingExp / windowSec) * 3600) : 0;
       const xpPerMin = Math.round(xpPerHr / 60);
+      const sinceScanSec = xpSession.lastVisionAt ? Math.max(0, Math.round((now - xpSession.lastVisionAt) / 1000)) : null;
 
       document.getElementById("xpCharVal").textContent = xpSession.level ? `LV. ${xpSession.level}` : "—";
       document.getElementById("xpJobVal").textContent = xpSession.ign || "Detecting IGN...";
       document.getElementById("xpHrVal").textContent = xpPerHr.toLocaleString();
-      document.getElementById("xpMinVal").textContent = `${xpPerMin.toLocaleString()} / min`;
+      document.getElementById("xpMinVal").textContent = sinceScanSec != null ? `${xpPerMin.toLocaleString()} / min · ${sinceScanSec}s ago` : `${xpPerMin.toLocaleString()} / min`;
       document.getElementById("xpPctVal").textContent = (xpSession.lastPct != null && xpSession.lastExp != null) ? `Current: ${xpSession.lastPct.toFixed(2)}%` : "Current: —";
 
       if (xpSession.activeSec < 30) {
@@ -2783,17 +2802,27 @@
         const hudCropH = Math.max(24, Math.round(barH * 0.80));
         const hudDataUrl = extractRawExpStripDataUrl(hudCropX, hudCropY, hudCropW, hudCropH);
 
-        const vRes = await fetch(visionEndpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            image: hudDataUrl,
-            hint: "MapleStory Classic HUD. Return JSON: {level: number|null, ign: string|null, exp: number|null, pct: number|null}. Never return 0 for level; use null if unreadable.",
-          }),
-        });
+        const abortCtrl = new AbortController();
+        const abortId = setTimeout(() => abortCtrl.abort(), 12000);
+        let vRes;
+        try {
+          vRes = await fetch(visionEndpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: abortCtrl.signal,
+            body: JSON.stringify({
+              image: hudDataUrl,
+              hint: "MapleStory Classic HUD. Return JSON: {level: number|null, ign: string|null, exp: number|null, pct: number|null}. Never return 0 for level; use null if unreadable.",
+            }),
+          });
+        } finally {
+          clearTimeout(abortId);
+        }
         if (!vRes.ok) throw new Error(`Vision HTTP ${vRes.status}`);
         const payload = await vRes.json();
         xpSession._lastVisionSig = hudSig;
+        xpSession.lastVisionAt = Date.now();
+        ensureXpPaceTicker();
 
         const rawLvNum = Number(payload?.level);
         const vLv = Number.isFinite(rawLvNum) && rawLvNum > 0 && rawLvNum <= 250 ? Math.round(rawLvNum) : null;
@@ -2872,10 +2901,21 @@
             if (saneDelta) {
               xpSession.lastExp = vExp;
               xpSession.lastChangeAt = now;
+              xpSession._flatVisionStreak = 0;
+              if (xpSession._backedOff) {
+                xpSession._backedOff = false;
+                restartXpLoop();
+              }
               xpSession.samples.push({ t: now, delta });
-              xpSession.activeSec += (dtSec > 0 && dtSec < 120) ? dtSec : 30;
+              xpSession.activeSec += (dtSec > 0 && dtSec < 120) ? dtSec : 15;
               setXpStatus("Tracking", "live");
             } else if (delta === 0) {
+              xpSession._flatVisionStreak = (xpSession._flatVisionStreak || 0) + 1;
+              if (xpSession._flatVisionStreak >= 3 && !xpSession._backedOff && xpTimer) {
+                xpSession._backedOff = true;
+                clearInterval(xpTimer);
+                xpTimer = setInterval(() => scanXpFrame(false), 45000);
+              }
               if (xpSession.lastChangeAt && (now - xpSession.lastChangeAt) > afkMs) {
                 setXpStatus("AFK Paused", "paused");
               } else if (dtSec > 0 && dtSec < 120) {
@@ -2902,7 +2942,7 @@
 
     function restartXpLoop() {
       if (xpTimer) clearInterval(xpTimer);
-      const sec = Math.max(15, Number(document.getElementById("xpScanSec")?.value || 30));
+      const sec = Math.max(10, Number(document.getElementById("xpScanSec")?.value || 15));
       xpTimer = setInterval(() => scanXpFrame(false), sec * 1000);
     }
 
