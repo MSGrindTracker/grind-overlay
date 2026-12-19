@@ -764,11 +764,15 @@
       </div>
 
       <div class="section">
-        <div class="section-title">AUTO-DETECTED HUD CROPS (ULTRawide & 16:9 BOTTOM BAR ANCHOR)</div>
-        <div class="xp-crops">
-          <div class="xp-crop-card"><div class="lbl">Level (LV.)</div><canvas id="xpCropLv"></canvas></div>
-          <div class="xp-crop-card"><div class="lbl">IGN / Job</div><canvas id="xpCropIgn"></canvas></div>
-          <div class="xp-crop-card"><div class="lbl">Numeric EXP &amp; %</div><canvas id="xpCropExp"></canvas></div>
+        <div class="section-title">LIVE CAPTURE PREVIEW (FULL SHARED WINDOW)</div>
+        <div style="background: var(--card); border-radius: 8px; padding: 8px;">
+          <div id="xpPreviewStats" class="lbl" style="font-size: 11px; color: var(--muted); margin-bottom: 6px;">Waiting for share...</div>
+          <canvas id="xpFullPreview" style="width: 100%; height: auto; display: block; border-radius: 4px; background: #000;"></canvas>
+        </div>
+        <div style="display:none;">
+          <canvas id="xpCropLv"></canvas>
+          <canvas id="xpCropIgn"></canvas>
+          <canvas id="xpCropExp"></canvas>
         </div>
       </div>
 
@@ -780,7 +784,7 @@
   </div>
 
   <script>
-    const BUILD_VERSION = "v2026.12.18-split-v7";
+    const BUILD_VERSION = "v2026.12.18-split-v9";
     const MIN_WIDTH = 1280;
     const MIN_HEIGHT = 720;
     const LIVE_JSON_URL = "https://ms-grind-bot-default-rtdb.firebaseio.com/grind_overlay.json";
@@ -1448,6 +1452,16 @@
 
     // --- EXP Tracker (Chrome Window Share + HUD Gate + Level/Character Guards) ---
 
+    function detectDesktopBrowser() {
+      const ua = navigator.userAgent || "";
+      if (/Edg\//i.test(ua)) return "Edge";
+      if (/Chrome\//i.test(ua) && !/OPR|Brave/i.test(ua)) return "Chrome";
+      return "Other";
+    }
+    const browserName = detectDesktopBrowser();
+    const browserBadge = document.getElementById("xpBrowserBadge");
+    if (browserBadge) browserBadge.textContent = `Browser: ${browserName}`;
+
     // --- macOS Guard for EXP Tracker ---
     function isMacClient() {
       const platform = String(navigator.userAgentData?.platform || navigator.platform || "").toLowerCase();
@@ -1678,6 +1692,56 @@
       return { mean: sum / px, max, nonZeroRatio: nonZero / px };
     }
 
+
+    let xpPreviewRaf = null;
+    let xpLastStatsAt = 0;
+
+    function stopXpPreviewLoop() {
+      if (xpPreviewRaf) {
+        cancelAnimationFrame(xpPreviewRaf);
+        xpPreviewRaf = null;
+      }
+    }
+
+    function startXpPreviewLoop() {
+      stopXpPreviewLoop();
+      const previewCanvas = document.getElementById("xpFullPreview");
+      const statsEl = document.getElementById("xpPreviewStats");
+      if (!previewCanvas) return;
+      const pCtx = previewCanvas.getContext("2d", { willReadFrequently: true });
+
+      const tick = () => {
+        if (!xpStream) {
+          xpPreviewRaf = null;
+          return;
+        }
+        if (xpVideo.readyState >= 2 && xpVideo.videoWidth > 0 && xpVideo.videoHeight > 0) {
+          const W = xpVideo.videoWidth;
+          const H = xpVideo.videoHeight;
+          const maxW = 960;
+          const scale = W > maxW ? maxW / W : 1;
+          const pw = Math.max(1, Math.round(W * scale));
+          const ph = Math.max(1, Math.round(H * scale));
+          if (previewCanvas.width !== pw || previewCanvas.height !== ph) {
+            previewCanvas.width = pw;
+            previewCanvas.height = ph;
+          }
+          pCtx.drawImage(xpVideo, 0, 0, pw, ph);
+
+          const now = Date.now();
+          if (statsEl && now - xpLastStatsAt >= 500) {
+            xpLastStatsAt = now;
+            const st = canvasStats(previewCanvas);
+            const stateTxt = st.max < 15 && st.nonZeroRatio < 0.01 ? "BLACK FRAME" : "LIVE SIGNAL";
+            const stateColor = stateTxt === "BLACK FRAME" ? "#e74c3c" : "#2ecc71";
+            statsEl.innerHTML = `<strong style="color:${stateColor};">${stateTxt}</strong> · ${W}×${H} · maxLum=${st.max.toFixed(0)} · mean=${st.mean.toFixed(1)} · nonBlack=${(st.nonZeroRatio * 100).toFixed(1)}%`;
+          }
+        }
+        xpPreviewRaf = requestAnimationFrame(tick);
+      };
+      xpPreviewRaf = requestAnimationFrame(tick);
+    }
+
     async function scanXpFrame(forceStart = false) {
       if (isMacUser) return;
       if (!xpStream || xpBusy || xpVideo.readyState < 2) return;
@@ -1685,17 +1749,24 @@
       xpBusy = true;
       try {
         const nudge = Number(document.getElementById("xpHudNudge")?.value || 0);
-        if (!looksLikeMapleStoryHud(xpVideo, nudge)) {
+        const forceTrack = Boolean(document.getElementById("xpForceTrack")?.checked);
+        const hudOk = looksLikeMapleStoryHud(xpVideo, nudge);
+        if (!hudOk && !forceTrack) {
           xpBadStreak++;
           if (!xpHudVerified) {
             setXpStatus("Wrong Window", "paused");
-            xpLog("Blocked: shared window does not match MapleStory Classic HUD.");
+            xpLog(`[${BUILD_VERSION}] Blocked: shared window does not match MapleStory Classic HUD (enable Force Track to bypass).`);
           } else if (xpBadStreak >= 2) {
             xpPaused = true;
             document.getElementById("xpPauseBtn").textContent = "Resume";
             setXpStatus("Paused (Off-Game)", "paused");
           }
           return;
+        }
+        if (!hudOk && forceTrack) {
+          xpFrameCanvas.width = xpVideo.videoWidth;
+          xpFrameCanvas.height = xpVideo.videoHeight;
+          xpFrameCtx.drawImage(xpVideo, 0, 0, xpFrameCanvas.width, xpFrameCanvas.height);
         }
         xpBadStreak = 0;
 
@@ -1720,10 +1791,16 @@
         const parsedIgn = (ignRes.data.text || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 16) || null;
         const { exp, pct } = parseXpReadout(expRes.data.text || "");
 
+        const expStats = canvasStats(expCanvas);
+        if (expStats.max < 15 && expStats.nonZeroRatio < 0.01) {
+          setXpStatus("Black Frame", "paused");
+          xpLog(`[${BUILD_VERSION}] Capture frame is black (max=${expStats.max.toFixed(1)}). Check Chrome graphics acceleration or share Entire Screen.`);
+          return;
+        }
         if (!xpHudVerified) {
-          if (!parsedLv && exp == null && pct == null) {
+          if (!parsedLv && exp == null && pct == null && !forceTrack) {
             setXpStatus("HUD Not Found", "paused");
-            xpLog("Blocked: could not read LV. or EXP. Adjust HUD Bottom Nudge and click Scan Now.");
+            xpLog(`[${BUILD_VERSION}] Could not read LV. or EXP. Adjust HUD Bottom Nudge and click Scan Now.`);
             return;
           }
           xpHudVerified = true;
@@ -1731,7 +1808,7 @@
           document.getElementById("xpPauseBtn").disabled = false;
           document.getElementById("xpPauseBtn").textContent = "Pause";
           restartXpLoop();
-          xpLog("MapleStory Classic HUD verified — EXP tracking started.");
+          xpLog(`[${BUILD_VERSION}] MapleStory Classic HUD verified (${W}x${H}) — EXP tracking started.`);
         }
 
         if (parsedIgn && xpSession.ign && parsedIgn.toLowerCase() !== xpSession.ign.toLowerCase()) {
@@ -1825,9 +1902,18 @@
         document.getElementById("xpScanNowBtn").disabled = false;
         document.getElementById("xpPauseBtn").disabled = true;
         setXpStatus("Verifying HUD...", "paused");
-        xpVideo.onloadedmetadata = () => setTimeout(() => scanXpFrame(true), 800);
+        await xpVideo.play().catch(() => {});
+        startXpPreviewLoop();
+        const gotFrame = await waitForDecodedFrame(xpVideo, track);
+        if (!gotFrame) {
+          setXpStatus("No Frame", "paused");
+          xpLog(`[${BUILD_VERSION}] Stream opened, but no decoded video frames arrived.`);
+          return;
+        }
+        setTimeout(() => scanXpFrame(true), 300);
         track.addEventListener("ended", () => {
           clearInterval(xpTimer);
+          stopXpPreviewLoop();
           xpHudVerified = false;
           xpStream = null;
           document.getElementById("xpPauseBtn").disabled = true;
