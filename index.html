@@ -791,7 +791,7 @@
   </div>
 
   <script>
-    const BUILD_VERSION = "v2026.12.18-split-v51-vision-hybrid";
+    const BUILD_VERSION = "v2026.12.18-split-v52-tail-pct-fix";
     const MIN_WIDTH = 1280;
     const MIN_HEIGHT = 720;
     const LIVE_JSON_URL = "https://ms-grind-bot-default-rtdb.firebaseio.com/grind_overlay.json";
@@ -2320,7 +2320,7 @@
         const p = parseFloat(token);
         // Ignore single-digit bracket artifacts like "1" unless accompanied by '%' or decimal
         const hasExplicitPctOrDot = token.includes(".") || /%/.test(rawPctClean);
-        if (Number.isFinite(p) && p >= 0 && p <= 100 && (hasExplicitPctOrDot || token.length >= 2)) {
+        if (Number.isFinite(p) && p >= 0 && p <= 100 && hasExplicitPctOrDot) {
           pctFromG = p;
         }
       }
@@ -2339,7 +2339,7 @@
         }
       }
 
-      const pct = pctFromG != null ? pctFromG : pctFromTail;
+      const pct = pctFromTail != null ? pctFromTail : pctFromG;
       return { candidates, pct, pctFromG, pctFromTail };
     }
 
@@ -2703,7 +2703,7 @@
               xpSession.samples.push({ t: now, delta });
               xpSession.activeSec += (dtSec > 0 && dtSec < 120) ? dtSec : 10;
               setXpStatus("Tracking", "live");
-            } else if (smallNoisyJump || hugePctMismatch) {
+            } else if (hugePctMismatch) {
               xpLog(`Ignored OCR wobble (${xpSession.lastExp} -> ${exp}, pct Δ=${pctMoved != null ? pctMoved.toFixed(2) : "n/a"}%)`);
             } else if (delta === 0) {
               if (xpSession.lastChangeAt && (now - xpSession.lastChangeAt) > afkMs) {
