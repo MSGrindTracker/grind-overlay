@@ -791,7 +791,7 @@
   </div>
 
   <script>
-    const BUILD_VERSION = "v2026.12.18-split-v47-exp-pct-fix";
+    const BUILD_VERSION = "v2026.12.18-split-v48-exact-crops";
     const MIN_WIDTH = 1280;
     const MIN_HEIGHT = 720;
     const LIVE_JSON_URL = "https://ms-grind-bot-default-rtdb.firebaseio.com/grind_overlay.json";
@@ -2042,19 +2042,19 @@
       gCtx.putImageData(gImg, 0, 0);
 
       // Locate the left edge of the green [PCT%] bracket using a sustained green cluster
-      // past 52% of the crop width so '[' or a single digit doesn't get clipped into '1'.
-      let pctStart = Math.round(w * 0.58);
-      for (let cx = Math.round(w * 0.52); cx < w - 10; cx++) {
+      // past 56% of the crop width so EXP digits (e.g. 312,812) are never clipped on the right.
+      let pctStart = Math.round(w * 0.60);
+      for (let cx = Math.round(w * 0.56); cx < w - 10; cx++) {
         if (colGreen[cx] >= 4 && colGreen[cx + 1] >= 4 && colGreen[cx + 2] >= 3) {
-          pctStart = Math.max(Math.round(w * 0.50), cx - 3);
+          pctStart = Math.max(Math.round(w * 0.55), cx - 2);
           break;
         }
       }
 
-      // Skip any leading 'EXP.' label on the far left if present (first 8% of crop)
-      const expStart = Math.min(Math.max(0, Math.round(w * 0.06)), Math.max(0, pctStart - 24));
-      const expEnd = Math.max(expStart + 12, pctStart - 1);
-      const expWidth = Math.max(12, expEnd - expStart);
+      // Keep full left edge (expStart = 0) so leading digits of 6-7 digit EXP are never lost.
+      const expStart = 0;
+      const expEnd = Math.max(24, pctStart - 1);
+      const expWidth = Math.max(24, expEnd - expStart);
       const expTrim = document.createElement("canvas");
       expTrim.width = expWidth;
       expTrim.height = h;
@@ -2460,16 +2460,20 @@
           tessedit_char_whitelist: "0123456789.",
         });
         let pctRes = await worker.recognize(pctMaskedCanvas);
-        if (!(pctRes.data.text || "").replace(/[^0-9.]/g, "")) {
-          // Fallback crop: right 44% of expRect scaled 7x with contrast stretch
-          const pX = expRect.expX + expRect.expW * 0.56;
-          const pW = Math.max(20, expRect.expW * 0.44);
-          const pctFallbackCanvas = prepXpCrop(pX, expRect.expY, pW, expRect.expH, document.createElement("canvas"), 7);
+        const pctDigitsOnly = (pctRes.data.text || "").replace(/[^0-9.]/g, "").trim();
+        if (pctDigitsOnly.length < 2) {
+          // Retry on the right 38% of expRect scaled 8x with contrast stretch
+          const pX = expRect.expX + expRect.expW * 0.62;
+          const pW = Math.max(24, expRect.expW * 0.38);
+          const pctFallbackCanvas = prepXpCrop(pX, expRect.expY, pW, expRect.expH, document.createElement("canvas"), 8);
           await worker.setParameters({
             tessedit_pageseg_mode: Tesseract.PSM.SINGLE_LINE,
             tessedit_char_whitelist: "0123456789.",
           });
-          pctRes = await worker.recognize(pctFallbackCanvas);
+          const retryRes = await worker.recognize(pctFallbackCanvas);
+          if ((retryRes.data.text || "").replace(/[^0-9.]/g, "").trim().length >= 2) {
+            pctRes = retryRes;
+          }
         }
 
         const rawLv = (lvRes.data.text || "").trim();
