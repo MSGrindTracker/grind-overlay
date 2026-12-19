@@ -791,7 +791,7 @@
   </div>
 
   <script>
-    const BUILD_VERSION = "v2026.12.18-split-v46-pct-fix";
+    const BUILD_VERSION = "v2026.12.18-split-v47-exp-pct-fix";
     const MIN_WIDTH = 1280;
     const MIN_HEIGHT = 720;
     const LIVE_JSON_URL = "https://ms-grind-bot-default-rtdb.firebaseio.com/grind_overlay.json";
@@ -2041,21 +2041,24 @@
       wCtx.putImageData(wImg, 0, 0);
       gCtx.putImageData(gImg, 0, 0);
 
-      // Locate the left edge of the green [PCT%] bracket by finding the first sustained green run
-      // after the EXP integer (past 40% of the crop width).
-      let pctStart = Math.round(w * 0.56);
-      for (let cx = Math.round(w * 0.40); cx < w - 8; cx++) {
-        if (colGreen[cx] >= 2 && colGreen[cx + 1] >= 2) {
-          pctStart = Math.max(0, cx - 2);
+      // Locate the left edge of the green [PCT%] bracket using a sustained green cluster
+      // past 52% of the crop width so '[' or a single digit doesn't get clipped into '1'.
+      let pctStart = Math.round(w * 0.58);
+      for (let cx = Math.round(w * 0.52); cx < w - 10; cx++) {
+        if (colGreen[cx] >= 4 && colGreen[cx + 1] >= 4 && colGreen[cx + 2] >= 3) {
+          pctStart = Math.max(Math.round(w * 0.50), cx - 3);
           break;
         }
       }
 
-      const expEnd = Math.max(12, pctStart - 1);
+      // Skip any leading 'EXP.' label on the far left if present (first 8% of crop)
+      const expStart = Math.min(Math.max(0, Math.round(w * 0.06)), Math.max(0, pctStart - 24));
+      const expEnd = Math.max(expStart + 12, pctStart - 1);
+      const expWidth = Math.max(12, expEnd - expStart);
       const expTrim = document.createElement("canvas");
-      expTrim.width = expEnd;
+      expTrim.width = expWidth;
       expTrim.height = h;
-      expTrim.getContext("2d").drawImage(whiteMask, 0, 0, expEnd, h, 0, 0, expEnd, h);
+      expTrim.getContext("2d").drawImage(whiteMask, expStart, 0, expWidth, h, 0, 0, expWidth, h);
 
       const pctWidth = Math.max(12, w - pctStart);
       const pctTrim = document.createElement("canvas");
@@ -2307,12 +2310,16 @@
       const pctGMatch = rawPctClean.match(/(\d{1,3}(?:[.,]\d{1,2})?)\s*%?/);
       if (pctGMatch) {
         let token = pctGMatch[1].replace(",", ".");
-        // If OCR dropped the decimal point on a 4-digit pct (e.g. "2280" -> "22.80")
+        // If OCR dropped the decimal point on a 4-digit pct (e.g. "2682" -> "26.82")
         if (!token.includes(".") && /^\d{3,4}$/.test(token)) {
           token = `${token.slice(0, token.length - 2)}.${token.slice(-2)}`;
         }
         const p = parseFloat(token);
-        if (Number.isFinite(p) && p >= 0 && p <= 100) pctFromG = p;
+        // Ignore single-digit bracket artifacts like "1" unless accompanied by '%' or decimal
+        const hasExplicitPctOrDot = token.includes(".") || /%/.test(rawPctClean);
+        if (Number.isFinite(p) && p >= 0 && p <= 100 && (hasExplicitPctOrDot || token.length >= 2)) {
+          pctFromG = p;
+        }
       }
 
       let pctFromTail = null;
