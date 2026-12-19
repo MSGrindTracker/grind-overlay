@@ -791,7 +791,7 @@
   </div>
 
   <script>
-    const BUILD_VERSION = "v2026.12.18-split-v40-plug-and-play";
+    const BUILD_VERSION = "v2026.12.18-split-v41-pct-and-pace-fix";
     const MIN_WIDTH = 1280;
     const MIN_HEIGHT = 720;
     const LIVE_JSON_URL = "https://ms-grind-bot-default-rtdb.firebaseio.com/grind_overlay.json";
@@ -1512,6 +1512,7 @@
       ign: null,
       level: null,
       lastExp: null,
+      startPct: null,
       lastPct: null,
       activeSec: 0,
       lastTickAt: null,
@@ -1683,8 +1684,12 @@
       document.getElementById("xpMinVal").textContent = `${xpPerMin.toLocaleString()} / min`;
       document.getElementById("xpPctVal").textContent = xpSession.lastPct != null ? `Current: ${xpSession.lastPct.toFixed(2)}%` : "Current: —";
 
-      if (xpSession.lastPct != null && xpSession.activeSec >= 15) {
-        const pctPerHr = xpSession.lastPct / (xpSession.activeSec / 3600);
+      if (xpSession.activeSec < 30) {
+        const rem = Math.max(0, Math.ceil(30 - xpSession.activeSec));
+        document.getElementById("xpPctHrVal").textContent = `Warming up (${rem}s)`;
+      } else if (xpSession.lastPct != null && xpSession.startPct != null) {
+        const gainedPct = Math.max(0, xpSession.lastPct - xpSession.startPct);
+        const pctPerHr = gainedPct / (xpSession.activeSec / 3600);
         document.getElementById("xpPctHrVal").textContent = `${pctPerHr.toFixed(2)}%`;
       }
 
@@ -2247,7 +2252,8 @@
       if (pct == null && leadGroup) {
         const tail = cleaned.slice(leadGroup.index + leadGroup[0].length).replace(/[^\d]/g, "");
         if (tail.length >= 4) {
-          const p = parseFloat(`${tail.slice(0, 2)}.${tail.slice(2, 4)}`);
+          // Use last 2 digits as decimals so fused leading digits (e.g. "22252") parse as "22.52" not "22.25"
+          const p = parseFloat(`${tail.slice(0, 2)}.${tail.slice(-2)}`);
           if (Number.isFinite(p) && p >= 0 && p <= 100) pct = p;
         }
       }
@@ -2471,7 +2477,10 @@
           xpSession._pendingLvCandidate = null;
           xpSession.level = parsedLv;
         }
-        if (pct != null) xpSession.lastPct = pct;
+        if (pct != null) {
+          if (xpSession.startPct == null) xpSession.startPct = pct;
+          xpSession.lastPct = pct;
+        }
 
         const now = Date.now();
         const afkMs = Number(document.getElementById("xpAfkSec")?.value || 180) * 1000;
